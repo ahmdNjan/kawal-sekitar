@@ -5,6 +5,8 @@ import { useLayoutEffect, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import type { Laporan, Layers, View } from '@/types/kawal';
 import { SILA } from '@/data/mock';
+import { Suspense, useMemo } from 'react';
+import { useGLTF } from '@react-three/drei';
 
 export interface SceneProps { items: Laporan[]; layers: Layers; view: View; selected?: Laporan; onSelect: (id: string) => void; scroll: MutableRefObject<number>; reduced: boolean; small: boolean; onReady: () => void; onFail: () => void }
 
@@ -23,6 +25,17 @@ function Blok({ malam }: { malam: boolean }) {
   </instancedMesh>;
 }
 
+function Model() {
+    const { scene } = useGLTF('/model/peta.glb');
+      const { s, pos } = useMemo(() => {
+          const box = new THREE.Box3().setFromObject(scene);
+              const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+                  const s = 12 / Math.max(size.x, size.z);
+                      return { s, pos: [-c.x * s, -box.min.y * s, -c.z * s] as [number, number, number] };
+                        }, [scene]);
+                          return <group scale={s} position={pos}><primitive object={scene} /></group>;
+                          }
+
 function Rig({ selected, view, scroll, reduced }: Pick<SceneProps, 'selected' | 'view' | 'scroll' | 'reduced'>) {
   const goal = useRef(new THREE.Vector3()), look = useRef(new THREE.Vector3()), aim = useRef(new THREE.Vector3());
   useFrame(({ camera, clock }, dt) => {
@@ -39,12 +52,12 @@ function Rig({ selected, view, scroll, reduced }: Pick<SceneProps, 'selected' | 
 export default function KawalScene3D(p: SceneProps) {
   const { layers: l } = p;
   return <Canvas dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 55 : 40 }}
-    onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', p.onFail, { once: true }); p.onReady(); }}>
+    onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', () => { if (gl.domElement.isConnected) p.onFail(); }, { once: true }); p.onReady(); }}>
     <color attach="background" args={[l.malam ? '#18191B' : '#E8E5DB']} />
     <hemisphereLight args={['#ffffff', '#8a8778', l.malam ? 0.35 : 1.3]} />
     <directionalLight position={[6, 12, 4]} intensity={l.malam ? 0.3 : 1.6} castShadow={!p.small} />
     <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[13, 13]} /><meshStandardMaterial color={l.malam ? '#26282d' : '#cfcbbd'} /></mesh>
-    <Blok malam={l.malam} />
+    <Suspense fallback={<Blok malam={l.malam} />}><Model /></Suspense>
     {l.malam && [-3, 0, 3].map(x => <group key={x} position={[x, 1.8, x / 2]}><mesh><sphereGeometry args={[0.12]} /><meshBasicMaterial color="#D8F23C" /></mesh><pointLight color="#D8F23C" intensity={5} distance={5} /></group>)}
     {l.banjir && p.items.filter(i => i.kategori === 'Banjir/Drainase').map(i => <mesh key={i.id} position={[i.grid_x, 0.08, i.grid_z]} rotation-x={-Math.PI / 2}><circleGeometry args={[1.6, 32]} /><meshStandardMaterial color="#3b7fa6" transparent opacity={0.65} /></mesh>)}
     {l.akses && p.items.filter(i => i.kategori === 'Akses Disabilitas').map(i => <mesh key={i.id} position={[i.grid_x, 0.15, i.grid_z + 0.8]} rotation-x={0.3}><boxGeometry args={[1.4, 0.12, 1]} /><meshStandardMaterial color="#2f6f4e" /></mesh>)}
