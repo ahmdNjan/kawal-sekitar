@@ -71,11 +71,12 @@ export default function KawalApp() {
 
     <section id="peta" className={`relative h-[100svh] ${layers.malam && !flat ? 'night' : ''}`}>
       <div className="absolute inset-0">
-        {flat ? <svg viewBox="-7 -7 14 14" className="size-full" role="group" aria-label="Denah blok">
+        {flat && <svg viewBox="-7 -7 14 14" className="size-full" role="group" aria-label="Denah blok">
           <rect x="-6" y="-6" width="12" height="12" rx="0.4" fill="#F5F4EE" />
           {LAPORAN.map(l => <g key={l.id} role="button" tabIndex={0} aria-label={l.judul} className="cursor-pointer" onClick={() => setSel(l.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(l.id); } }}>
             <circle cx={l.grid_x} cy={l.grid_z} r="0.7" fill="#18191B" /><text x={l.grid_x} y={l.grid_z + 0.15} fontSize="0.45" textAnchor="middle" fill="#F5F4EE">{l.id}</text><text x={l.grid_x} y={l.grid_z + 1.15} fontSize="0.4" textAnchor="middle">{l.mendesak ? 'mendesak' : l.status}</text></g>)}
-        </svg> : env.checked && <Scene items={LAPORAN} layers={layers} view={view} selected={selected} onSelect={setSel} scroll={scroll} reduced={env.reduced} small={env.small} onReady={() => setReady(true)} onFail={fail} />}
+        </svg>}
+        {env.checked && env.webgl && <div className={flat ? 'invisible absolute inset-0' : 'size-full'}><Scene items={LAPORAN} layers={layers} view={view} selected={selected} onSelect={setSel} scroll={scroll} reduced={env.reduced} small={env.small} onReady={() => setReady(true)} onFail={fail} /></div>}
       </div>
 
       <header className="hero-copy hud-text pointer-events-none absolute left-4 top-4 z-10 max-w-xs">
