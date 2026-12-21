@@ -108,12 +108,16 @@ export default function KawalApp() {
           <label>Cari lokasi<input className="input" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} /></label>
           {([['kategori', 'Kategori', KATEGORI.map(k => [k, k])], ['status', 'Status', ['menunggu', 'diproses', 'selesai'].map(s => [s, s])], ['sila', 'Sila', SILA.map((s, i) => [String(i + 1), `${i + 1}. ${s}`])]] as [keyof typeof f, string, string[][]][]).map(([k, t, o]) => <label key={k}>{t}<select className="input" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })}><option value="">Semua</option>{o.map(([v, x]) => <option key={v} value={v}>{x}</option>)}</select></label>)}
         </div>
-        <ul>{list.map(l => <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] py-4"><div><h3 className="font-display text-2xl">{l.judul}</h3><p>{l.lokasi}. {l.kategori}, {l.status}, Sila {l.sila}</p></div>{btnSupport(l)}</li>)}</ul>
+        <p className="font-label my-4" aria-live="polite">{list.length} laporan, diurutkan dari dukungan terbanyak</p>
+        <ul className="kartu-grid">{list.map(l => <li key={l.id} className={'kartu ' + l.status}>
+          <div className="kartu-kepala"><span>{l.mendesak && l.status !== 'selesai' ? 'Mendesak' : l.status}</span><span>Sila {l.sila}</span></div>
+          <div className="kartu-isi"><h3 className="font-display text-3xl">{l.judul}</h3><p className="font-label">{l.lokasi}</p><p>{l.ringkasan}</p>{btnSupport(l)}</div>
+        </li>)}</ul>
         {!list.length && <p className="py-6">Tidak ada laporan yang cocok. Kurangi filter atau ubah kata pencarian.</p>}
       </section>
 
       <section id="bakti"><h2 className="title reveal">Agenda kerja bakti</h2>
-        <div className="grid gap-4 md:grid-cols-2">{JADWAL.map(j => { const n = j.terisi_awal + (joined.includes(j.id) ? 1 : 0); return <article key={j.id} className="card reveal"><h3 className="font-display text-2xl">{j.judul}</h3><p>{new Date(j.tanggal).toLocaleDateString('id-ID', { dateStyle: 'full' })}</p><p>Alat: {j.alat}</p><progress className="my-2 w-full accent-[#18191B]" value={n} max={j.kuota} aria-label="Kuota relawan" /><p className="mb-2">{n} dari {j.kuota} relawan</p>
+        <div className="grid gap-4 md:grid-cols-2">{JADWAL.map(j => { const n = j.terisi_awal + (joined.includes(j.id) ? 1 : 0); return <article key={j.id} className="card reveal"><h3 className="font-display text-2xl">{j.judul}</h3><p>{new Date(j.tanggal).toLocaleDateString('id-ID', { dateStyle: 'full' })}</p><p>Alat: {j.alat}</p><div className="meter" role="img" aria-label={n + ' dari ' + j.kuota + ' relawan'}>{Array.from({ length: j.kuota }, (_, i) => <i key={i} className={i < n ? 'isi' : ''} />)}</div><p className="mb-2">{n} dari {j.kuota} relawan</p>
           <button className="btn" disabled={n >= j.kuota || joined.includes(j.id)} onClick={() => { setJob(j); dlg.current?.showModal(); }}><Users size={18} aria-hidden />{joined.includes(j.id) ? 'Sudah terdaftar' : n >= j.kuota ? 'Kuota penuh' : 'Gabung relawan'}</button></article>; })}</div>
         <dialog ref={dlg} className="card m-auto w-[min(92vw,26rem)]" aria-label="Gabung relawan">
           <h3 className="font-display text-2xl">{job?.judul}</h3>
@@ -123,12 +127,13 @@ export default function KawalApp() {
       </section>
 
       <section id="progres"><h2 className="title reveal">Progres penanganan</h2>
+        <div className="ubin">{['menunggu', 'diproses', 'selesai'].map(st => <button key={st} className={st} onClick={() => { setF({ q: '', kategori: '', sila: '', status: st }); document.getElementById('laporan')?.scrollIntoView(); }}><b>{LAPORAN.filter(l => l.status === st).length}</b>Lihat yang {st}</button>)}</div>
         <div className="h-72"><ResponsiveContainer><BarChart data={chart}>
           <defs><pattern id="garis" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#D8F23C" /><rect width="2" height="6" fill="#18191B" /></pattern></defs>
           <CartesianGrid vertical={false} /><XAxis dataKey="nama" /><YAxis allowDecimals={false} width={28} /><Tooltip /><Legend />
           <Bar dataKey="Menunggu" stackId="a" fill="#F5F4EE" stroke="#18191B" /><Bar dataKey="Diproses" stackId="a" fill="url(#garis)" stroke="#18191B" /><Bar dataKey="Selesai" stackId="a" fill="#18191B" />
         </BarChart></ResponsiveContainer></div>
-        <ol className="mt-6">{AUDIT.map(a => <li key={a.id} className="border-b border-[var(--line)] py-3"><time className="font-label">{a.created_at}</time><p>{LAPORAN.find(l => l.id === a.laporan_id)?.judul}: {a.catatan} ({a.aktor})</p></li>)}</ol>
+        <ol className="linimasa">{AUDIT.map(a => <li key={a.id} className={a.status}><time className="font-label">{a.created_at}</time><p>{LAPORAN.find(l => l.id === a.laporan_id)?.judul}: {a.catatan} ({a.aktor})</p></li>)}</ol>
       </section>
 
       <section id="lapor"><h2 className="title reveal">Lapor masalah</h2>
