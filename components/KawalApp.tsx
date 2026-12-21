@@ -85,7 +85,7 @@ export default function KawalApp() {
         <p className="mt-2 hidden md:block">Peta masalah lingkungan dan jadwal kerja bakti warga.</p>
       </header>
       <div role="group" aria-label="Tampilan" className="pill-bar absolute left-1/2 top-40 z-10 -translate-x-1/2 md:top-4">
-        {([['3d', 'Peta 3D'], ['sila', 'Lensa Pancasila'], ['denah', 'Denah']] as const).map(([v, t]) => <button key={v} className="chip" aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>)}
+        {([['3d', 'Peta 3D v2'], ['sila', 'Lensa Pancasila'], ['denah', 'Denah']] as const).map(([v, t]) => <button key={v} className="chip" aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>)}
       </div>
       <div className="absolute right-4 top-4 z-10 flex flex-col items-end gap-2">
         <a href="#lapor" className="btn">Aksi & Lapor <span key={sup.length + joined.length + pending.length} className="badge">{sup.length + joined.length + pending.length}</span></a>

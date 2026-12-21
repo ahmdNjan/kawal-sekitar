@@ -52,7 +52,7 @@ function Rig({ selected, view, scroll, reduced }: Pick<SceneProps, 'selected' | 
 export default function KawalScene3D(p: SceneProps) {
   const { layers: l } = p;
   return <Canvas dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 55 : 40 }}
-    onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', () => { if (gl.domElement.isConnected) p.onFail(); }, { once: true }); p.onReady(); }}>
+    onCreated={({ gl }) => {  p.onReady(); }}>
     <color attach="background" args={[l.malam ? '#18191B' : '#E8E5DB']} />
     <hemisphereLight args={['#ffffff', '#8a8778', l.malam ? 0.35 : 1.3]} />
     <directionalLight position={[6, 12, 4]} intensity={l.malam ? 0.3 : 1.6} castShadow={!p.small} />
