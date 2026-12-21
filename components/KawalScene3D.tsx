@@ -1,4 +1,5 @@
 'use client';
+import { useState as pakaiState, useEffect as pakaiEfek } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { useLayoutEffect, useRef, type MutableRefObject } from 'react';
@@ -25,7 +26,15 @@ function Blok({ malam }: { malam: boolean }) {
   </instancedMesh>;
 }
 
-function Model() {
+type Tinggi = (x: number, z: number) => number;
+function Model({ onSiap }: { onSiap: (t: Tinggi) => void }) {
+  const ref = useRef<THREE.Group>(null);
+  pakaiEfek(() => {
+    const g = ref.current; if (!g) return;
+    g.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster();
+    onSiap((x, z) => { ray.set(new THREE.Vector3(x, 100, z), new THREE.Vector3(0, -1, 0)); return ray.intersectObject(g, true)[0]?.point.y ?? 0; });
+  }, [onSiap]);
     const { scene } = useGLTF('/model/peta.glb');
       const { s, pos } = useMemo(() => {
           const box = new THREE.Box3().setFromObject(scene);
@@ -33,7 +42,7 @@ function Model() {
                   const s = 12 / Math.max(size.x, size.z);
                       return { s, pos: [-c.x * s, -box.min.y * s, -c.z * s] as [number, number, number] };
                         }, [scene]);
-                          return <group scale={s} position={pos}><primitive object={scene} /></group>;
+                          return <group ref={ref} scale={s} position={pos} onClick={e => { e.stopPropagation(); if (location.search.includes('koordinat') && e.delta < 5) alert('grid_x: ' + e.point.x.toFixed(1) + ', grid_z: ' + e.point.z.toFixed(1)); }}><primitive object={scene} /></group>;
                           }
 
 function Rig({ selected, view, scroll, reduced }: Pick<SceneProps, 'selected' | 'view' | 'scroll' | 'reduced'>) {
@@ -51,21 +60,23 @@ function Rig({ selected, view, scroll, reduced }: Pick<SceneProps, 'selected' | 
 
 export default function KawalScene3D(p: SceneProps) {
   const { layers: l } = p;
+  const [t, setT] = pakaiState<{ y: Tinggi }>({ y: () => 0 });
+  const [siap] = pakaiState(() => (y: Tinggi) => setT({ y }));
   return <Canvas dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 55 : 40 }}
     onCreated={({ gl }) => {  p.onReady(); }}>
     <color attach="background" args={[l.malam ? '#18191B' : '#E8E5DB']} />
     <hemisphereLight args={['#ffffff', '#8a8778', l.malam ? 0.35 : 1.3]} />
     <directionalLight position={[6, 12, 4]} intensity={l.malam ? 0.3 : 1.6} castShadow={!p.small} />
     <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[13, 13]} /><meshStandardMaterial color={l.malam ? '#26282d' : '#cfcbbd'} /></mesh>
-    <Suspense fallback={<Blok malam={l.malam} />}><Model /></Suspense>
-    {l.malam && [-3, 0, 3].map(x => <group key={x} position={[x, 1.8, x / 2]}><mesh><sphereGeometry args={[0.12]} /><meshBasicMaterial color="#D8F23C" /></mesh><pointLight color="#D8F23C" intensity={5} distance={5} /></group>)}
-    {l.banjir && p.items.filter(i => i.kategori === 'Banjir/Drainase').map(i => <mesh key={i.id} position={[i.grid_x, 0.08, i.grid_z]} rotation-x={-Math.PI / 2}><circleGeometry args={[1.6, 32]} /><meshStandardMaterial color="#3b7fa6" transparent opacity={0.65} /></mesh>)}
-    {l.akses && p.items.filter(i => i.kategori === 'Akses Disabilitas').map(i => <mesh key={i.id} position={[i.grid_x, 0.15, i.grid_z + 0.8]} rotation-x={0.3}><boxGeometry args={[1.4, 0.12, 1]} /><meshStandardMaterial color="#2f6f4e" /></mesh>)}
+    <Suspense fallback={<Blok malam={l.malam} />}><Model onSiap={siap} /></Suspense>
+    {l.malam && [-3, 0, 3].map(x => <group key={x} position={[x, t.y(x, x / 2) + 1.8, x / 2]}><mesh><sphereGeometry args={[0.12]} /><meshBasicMaterial color="#D8F23C" /></mesh><pointLight color="#D8F23C" intensity={5} distance={5} /></group>)}
+    {l.banjir && p.items.filter(i => i.kategori === 'Banjir/Drainase').map(i => <mesh key={i.id} position={[i.grid_x, t.y(i.grid_x, i.grid_z) + 0.08, i.grid_z]} rotation-x={-Math.PI / 2}><circleGeometry args={[1.6, 32]} /><meshStandardMaterial color="#3b7fa6" transparent opacity={0.65} /></mesh>)}
+    {l.akses && p.items.filter(i => i.kategori === 'Akses Disabilitas').map(i => <mesh key={i.id} position={[i.grid_x, t.y(i.grid_x, i.grid_z + 0.8) + 0.15, i.grid_z + 0.8]} rotation-x={0.3}><boxGeometry args={[1.4, 0.12, 1]} /><meshStandardMaterial color="#2f6f4e" /></mesh>)}
     {p.items.map(i => {
       const shape = i.status === 'selesai' ? 'rounded-sm' : i.mendesak ? 'rotate-45' : 'rounded-full';
       const label = i.status === 'selesai' ? 'Selesai' : i.mendesak ? 'Mendesak' : i.status === 'diproses' ? 'Diproses' : 'Menunggu';
       const bakti = l.bakti && (i.id === 'L1' || i.id === 'L5');
-      return <Html key={i.id} position={[i.grid_x, 2.1, i.grid_z]} center zIndexRange={[5, 0]}>
+      return <Html key={i.id} position={[i.grid_x, t.y(i.grid_x, i.grid_z) + 1, i.grid_z]} center zIndexRange={[5, 0]}>
         <button onClick={() => p.onSelect(i.id)} aria-label={`${i.judul}, ${label}`} aria-pressed={p.selected?.id === i.id} className="pin">
           <span className={`pin-dot ${bakti ? 'pin-bakti' : ''}`}><span className={`block size-2.5 bg-[#18191B] ${shape}`} /></span>
           <span className="pin-tag">{p.view === 'sila' ? `Sila ${i.sila}: ${SILA[i.sila - 1]}` : label}</span>
