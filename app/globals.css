@@ -1,0 +1,41 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Figtree:wght@300..900&display=swap');
+@import 'tailwindcss';
+
+:root { --paper:#E8E5DB; --cream:#F5F4EE; --cream-card:rgba(245,244,238,.95); --cocoa:#18191B; --butter:#D8F23C; --ink:#000; --line:rgba(24,25,27,.2); --track-off:rgba(24,25,27,.22); --ease:cubic-bezier(.2,.7,.2,1); --space-2:8px; --space-4:16px; }
+html { scroll-behavior:smooth; }
+body { background:var(--paper); color:var(--ink); font:500 16px/1.35 Figtree,system-ui,sans-serif; }
+:focus-visible { outline:3px solid var(--cocoa); outline-offset:2px; box-shadow:0 0 0 6px var(--butter); }
+
+@layer components {
+  .font-display { font-family:Archivo,sans-serif; font-weight:900; font-stretch:65%; text-transform:uppercase; line-height:.9; letter-spacing:-.005em; color:var(--cocoa); }
+  .font-label,.btn,.chip,.row { font-family:Archivo,sans-serif; font-weight:800; font-stretch:92%; }
+  .title { font:900 3rem/.9 Archivo,sans-serif; font-stretch:65%; text-transform:uppercase; margin-bottom:var(--space-4); }
+  .btn,.chip { display:inline-flex; align-items:center; gap:var(--space-2); min-height:44px; padding:0 var(--space-4); border-radius:99px; white-space:nowrap; transition:background .2s var(--ease); }
+  .btn { background:var(--cocoa); color:var(--cream); }
+  .btn:hover { background:var(--ink); }
+  .btn:disabled { opacity:.6; }
+  .chip[aria-pressed=true],.chip:hover { background:var(--cocoa); color:var(--cream); }
+  .pill-bar { display:flex; gap:var(--space-2); padding:4px; border-radius:99px; background:var(--cream-card); }
+  .card { background:var(--cream-card); color:var(--cocoa); border-radius:16px; padding:var(--space-4); }
+  dialog::backdrop { background:rgba(0,0,0,.5); }
+  .input { display:block; width:100%; min-height:44px; margin-top:4px; padding:0 12px; border:1px solid var(--cocoa); border-radius:16px; background:var(--cream); }
+  .row { display:flex; width:100%; min-height:44px; align-items:center; justify-content:space-between; border-top:1px solid var(--line); }
+  .track { width:40px; height:23px; padding:3px; border-radius:99px; background:var(--track-off); }
+  .knob { display:block; width:17px; height:17px; border-radius:99px; background:var(--cream); transition:transform .2s var(--ease); }
+  [aria-checked=true] .track { background:var(--cocoa); }
+  [aria-checked=true] .knob { transform:translateX(17px); background:var(--butter); }
+  .badge { display:grid; place-items:center; width:24px; height:24px; border-radius:99px; background:var(--butter); color:var(--cocoa); font-variant-numeric:tabular-nums; animation:pop .4s var(--ease); }
+  .pin { position:relative; display:grid; place-items:center; width:44px; height:44px; }
+  .pin-dot { display:grid; place-items:center; width:26px; height:26px; border-radius:99px; background:var(--cream); transition:transform .2s var(--ease); }
+  .pin:hover .pin-dot,.pin[aria-pressed=true] .pin-dot { transform:scale(1.22); }
+  .pin-bakti { box-shadow:0 0 0 4px var(--butter); }
+  .pin-tag { position:absolute; top:40px; white-space:nowrap; font-size:13px; background:var(--cream); color:var(--cocoa); border-radius:99px; padding:0 8px; }
+  .night .hud-text { background:rgba(24,25,27,.82); padding:12px; border-radius:16px; }
+  .night .hud-text,.night .hud-text .font-display { color:var(--cream); }
+  .loader { position:fixed; inset:0; z-index:50; display:grid; place-items:center; background:var(--paper); clip-path:inset(0); transition:clip-path .7s var(--ease) .2s; }
+  .loader-out { clip-path:inset(0 0 100% 0); pointer-events:none; }
+  .loader-text { font-size:clamp(3rem,12vw,9rem); background:linear-gradient(90deg,var(--cocoa) 50%,rgba(24,25,27,.16) 50%) 84% 0/200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:fill 1.2s var(--ease) forwards; }
+}
+@keyframes pop { 50% { transform:scale(1.35); } }
+@keyframes fill { to { background-position:0 0; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *,*::before,*::after { animation:none!important; transition:none!important; } .loader-text { background-position:0 0; } }

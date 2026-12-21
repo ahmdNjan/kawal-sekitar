@@ -1,0 +1,162 @@
+'use client';
+import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { X, ThumbsUp, Users } from 'lucide-react';
+import { AUDIT, JADWAL, KATEGORI, LAPORAN, SILA } from '@/data/mock';
+import type { Jadwal, Laporan, Layers, View } from '@/types/kawal';
+
+const Scene = dynamic(() => import('./KawalScene3D'), { ssr: false });
+const NAV = [['peta', 'Peta'], ['laporan', 'Laporan'], ['bakti', 'Kerja Bakti'], ['progres', 'Progres'], ['lapor', 'Lapor']];
+const mask = (s: string) => s.trim().split(/\s+/).map(w => w[0] + '***').join(' ');
+const fuzzy = (q: string, t: string) => { let i = 0; const s = q.toLowerCase().replace(/\s/g, ''); for (const c of t.toLowerCase()) if (c === s[i]) i++; return i === s.length; };
+
+export default function KawalApp() {
+  const [view, setView] = useState<View>('3d');
+  const [layers, setLayers] = useState<Layers>({ malam: false, banjir: true, akses: true, bakti: true });
+  const [sel, setSel] = useState<string>();
+  const [sup, setSup] = useState<string[]>([]);
+  const [joined, setJoined] = useState<string[]>([]);
+  const [pending, setPending] = useState<string[]>([]);
+  const [f, setF] = useState({ q: '', kategori: '', status: '', sila: '' });
+  const [env, setEnv] = useState({ small: false, reduced: false, webgl: true, checked: false });
+  const [ready, setReady] = useState(false);
+  const [fonts, setFonts] = useState(false);
+  const [job, setJob] = useState<Jadwal>();
+  const root = useRef<HTMLDivElement>(null), dlg = useRef<HTMLDialogElement>(null), scroll = useRef(0);
+
+  useEffect(() => {
+    const webgl = !!document.createElement('canvas').getContext('webgl2');
+    setEnv({ small: innerWidth < 768, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, webgl, checked: true });
+    try { setSup(JSON.parse(localStorage.getItem('dukungan') ?? '[]')); } catch {}
+    document.fonts.ready.then(() => setFonts(true));
+    const t = setTimeout(() => setReady(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    let mm: gsap.MatchMedia | undefined;
+    const ctx = gsap.context(() => {
+      mm = gsap.matchMedia();
+      mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
+        ScrollTrigger.create({ trigger: '#peta', start: 'top top', end: 'bottom top', onUpdate: s => { scroll.current = s.progress; } });
+        gsap.to('.hero-copy', { yPercent: -30, opacity: 0.2, scrollTrigger: { trigger: '#peta', start: 'top top', end: 'bottom top', scrub: true } });
+        gsap.utils.toArray<HTMLElement>('.reveal').forEach(el => gsap.from(el, { y: 24, opacity: 0, filter: 'blur(6px)', duration: 0.6, scrollTrigger: { trigger: el, start: 'top 85%' } }));
+        return () => { scroll.current = 0; };
+      });
+    }, root);
+    return () => { mm?.revert(); ctx.revert(); };
+  }, []);
+
+  const count = (l: Laporan) => l.dukungan_awal + (sup.includes(l.id) ? 1 : 0);
+  const support = (id: string) => setSup(s => {
+    if (s.includes(id)) return s;
+    const next = [...s, id];
+    try { localStorage.setItem('dukungan', JSON.stringify(next)); } catch {}
+    return next;
+  });
+  const list = LAPORAN.filter(l => (!f.kategori || l.kategori === f.kategori) && (!f.status || l.status === f.status) && (!f.sila || l.sila === Number(f.sila)) && fuzzy(f.q, `${l.lokasi} ${l.judul}`)).sort((a, b) => count(b) - count(a));
+  const selected = LAPORAN.find(l => l.id === sel);
+  const chart = KATEGORI.map(k => { const r = LAPORAN.filter(l => l.kategori === k); const n = (s: string) => r.filter(l => l.status === s).length; return { nama: k.split(/[ /]/)[0], Menunggu: n('menunggu'), Diproses: n('diproses'), Selesai: n('selesai') }; });
+  const fail = () => { setEnv(e => ({ ...e, webgl: false })); setReady(true); };
+  const flat = view === 'denah' || (env.checked && !env.webgl);
+  const done = fonts && (ready || flat);
+  const btnSupport = (l: Laporan) => <button className="btn" disabled={sup.includes(l.id)} onClick={() => support(l.id)}><ThumbsUp size={18} aria-hidden />{sup.includes(l.id) ? 'Sudah didukung' : 'Saya Terdampak'} ({count(l)})</button>;
+
+  return <div ref={root} className="overflow-x-clip">
+    <div aria-hidden className={`loader ${done ? 'loader-out' : ''}`}><span className="font-display loader-text">Kawal Sekitar</span></div>
+
+    <section id="peta" className={`relative h-[100svh] ${layers.malam && !flat ? 'night' : ''}`}>
+      <div className="absolute inset-0">
+        {flat ? <svg viewBox="-7 -7 14 14" className="size-full" role="group" aria-label="Denah blok">
+          <rect x="-6" y="-6" width="12" height="12" rx="0.4" fill="#F5F4EE" />
+          {LAPORAN.map(l => <g key={l.id} role="button" tabIndex={0} aria-label={l.judul} className="cursor-pointer" onClick={() => setSel(l.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(l.id); } }}>
+            <circle cx={l.grid_x} cy={l.grid_z} r="0.7" fill="#18191B" /><text x={l.grid_x} y={l.grid_z + 0.15} fontSize="0.45" textAnchor="middle" fill="#F5F4EE">{l.id}</text><text x={l.grid_x} y={l.grid_z + 1.15} fontSize="0.4" textAnchor="middle">{l.mendesak ? 'mendesak' : l.status}</text></g>)}
+        </svg> : env.checked && <Scene items={LAPORAN} layers={layers} view={view} selected={selected} onSelect={setSel} scroll={scroll} reduced={env.reduced} small={env.small} onReady={() => setReady(true)} onFail={fail} />}
+      </div>
+
+      <header className="hero-copy hud-text pointer-events-none absolute left-4 top-4 z-10 max-w-xs">
+        <p className="font-display text-2xl">Kawal Sekitar</p>
+        <h1 className="font-display mt-3 text-4xl md:text-6xl">Lihat, dukung, bereskan bareng</h1>
+        <p className="mt-2 hidden md:block">Peta masalah lingkungan dan jadwal kerja bakti warga.</p>
+      </header>
+      <div role="group" aria-label="Tampilan" className="pill-bar absolute left-1/2 top-40 z-10 -translate-x-1/2 md:top-4">
+        {([['3d', 'Peta 3D'], ['sila', 'Lensa Pancasila'], ['denah', 'Denah']] as const).map(([v, t]) => <button key={v} className="chip" aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>)}
+      </div>
+      <div className="absolute right-4 top-4 z-10 flex flex-col items-end gap-2">
+        <a href="#lapor" className="btn">Aksi & Lapor <span key={sup.length + joined.length + pending.length} className="badge">{sup.length + joined.length + pending.length}</span></a>
+        <svg viewBox="-9 -6 18 12" aria-hidden className="hidden w-44 rounded-2xl bg-[var(--paper)] md:block">{LAPORAN.map(l => <circle key={l.id} cx={l.grid_x} cy={l.grid_z} r={sel === l.id ? 0.7 : 0.35} fill="#18191B" stroke="#D8F23C" strokeWidth={sel === l.id ? 0.35 : 0} />)}</svg>
+      </div>
+      <details className="card absolute bottom-24 left-4 z-10 w-[228px] !p-3" open={env.checked && !env.small} key={String(env.small)}>
+        <summary className="font-label min-h-11 cursor-pointer content-center">Lapisan peta</summary>
+        {([['malam', 'Mode Malam'], ['banjir', 'Titik Banjir'], ['akses', 'Akses Disabilitas'], ['bakti', 'Kerja Bakti']] as const).map(([k, t]) => <button key={k} role="switch" aria-checked={layers[k]} className="row" onClick={() => setLayers(s => ({ ...s, [k]: !s[k] }))}>{t}<span className="track"><span className="knob" /></span></button>)}
+      </details>
+      <nav aria-label="Bagian" className="pill-bar absolute bottom-4 left-1/2 z-10 w-max max-w-[calc(100%-1rem)] -translate-x-1/2 overflow-x-auto">{NAV.map(([id, t]) => <a key={id} href={`#${id}`} className="chip">{t}</a>)}</nav>
+      {selected && <aside className="card absolute bottom-24 right-4 z-20 w-[268px]" aria-live="polite">
+        <button className="absolute right-1 top-1 grid size-11 place-items-center" aria-label="Tutup detail" onClick={() => setSel(undefined)}><X size={18} /></button>
+        <h2 className="font-display pr-8 text-2xl">{selected.judul}</h2><p className="my-2">{selected.ringkasan}</p>{btnSupport(selected)}
+      </aside>}
+    </section>
+
+    <main className="mx-auto max-w-5xl space-y-20 px-4 py-16">
+      <section id="laporan"><h2 className="title reveal">Laporan warga</h2>
+        <div className="grid gap-3 md:grid-cols-4">
+          <label>Cari lokasi<input className="input" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} /></label>
+          {([['kategori', 'Kategori', KATEGORI.map(k => [k, k])], ['status', 'Status', ['menunggu', 'diproses', 'selesai'].map(s => [s, s])], ['sila', 'Sila', SILA.map((s, i) => [String(i + 1), `${i + 1}. ${s}`])]] as [keyof typeof f, string, string[][]][]).map(([k, t, o]) => <label key={k}>{t}<select className="input" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })}><option value="">Semua</option>{o.map(([v, x]) => <option key={v} value={v}>{x}</option>)}</select></label>)}
+        </div>
+        <ul>{list.map(l => <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] py-4"><div><h3 className="font-display text-2xl">{l.judul}</h3><p>{l.lokasi}. {l.kategori}, {l.status}, Sila {l.sila}</p></div>{btnSupport(l)}</li>)}</ul>
+        {!list.length && <p className="py-6">Tidak ada laporan yang cocok. Kurangi filter atau ubah kata pencarian.</p>}
+      </section>
+
+      <section id="bakti"><h2 className="title reveal">Agenda kerja bakti</h2>
+        <div className="grid gap-4 md:grid-cols-2">{JADWAL.map(j => { const n = j.terisi_awal + (joined.includes(j.id) ? 1 : 0); return <article key={j.id} className="card reveal"><h3 className="font-display text-2xl">{j.judul}</h3><p>{new Date(j.tanggal).toLocaleDateString('id-ID', { dateStyle: 'full' })}</p><p>Alat: {j.alat}</p><progress className="my-2 w-full accent-[#18191B]" value={n} max={j.kuota} aria-label="Kuota relawan" /><p className="mb-2">{n} dari {j.kuota} relawan</p>
+          <button className="btn" disabled={n >= j.kuota || joined.includes(j.id)} onClick={() => { setJob(j); dlg.current?.showModal(); }}><Users size={18} aria-hidden />{joined.includes(j.id) ? 'Sudah terdaftar' : n >= j.kuota ? 'Kuota penuh' : 'Gabung relawan'}</button></article>; })}</div>
+        <dialog ref={dlg} className="card m-auto w-[min(92vw,26rem)]" aria-label="Gabung relawan">
+          <h3 className="font-display text-2xl">{job?.judul}</h3>
+          <Form key={job?.id} fields={[['nama', 'Nama'], ['hp', 'Nomor HP']]} submit="Gabung relawan" onValid={() => { if (job) setJoined(s => [...new Set([...s, job.id])]); dlg.current?.close(); }} />
+          <button className="chip mt-2" onClick={() => dlg.current?.close()}>Batal</button>
+        </dialog>
+      </section>
+
+      <section id="progres"><h2 className="title reveal">Progres penanganan</h2>
+        <div className="h-72"><ResponsiveContainer><BarChart data={chart}>
+          <defs><pattern id="garis" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#D8F23C" /><rect width="2" height="6" fill="#18191B" /></pattern></defs>
+          <CartesianGrid vertical={false} /><XAxis dataKey="nama" /><YAxis allowDecimals={false} width={28} /><Tooltip /><Legend />
+          <Bar dataKey="Menunggu" stackId="a" fill="#F5F4EE" stroke="#18191B" /><Bar dataKey="Diproses" stackId="a" fill="url(#garis)" stroke="#18191B" /><Bar dataKey="Selesai" stackId="a" fill="#18191B" />
+        </BarChart></ResponsiveContainer></div>
+        <ol className="mt-6">{AUDIT.map(a => <li key={a.id} className="border-b border-[var(--line)] py-3"><time className="font-label">{a.created_at}</time><p>{LAPORAN.find(l => l.id === a.laporan_id)?.judul}: {a.catatan} ({a.aktor})</p></li>)}</ol>
+      </section>
+
+      <section id="lapor"><h2 className="title reveal">Lapor masalah</h2>
+        <p className="mb-3">Laporan tayang setelah diverifikasi pengurus.</p>
+        <Form fields={[['judul', 'Judul masalah'], ['lokasi', 'Lokasi'], ['nama', 'Nama pelapor'], ['x', 'Koordinat X (-6 sampai 6)'], ['z', 'Koordinat Z (-6 sampai 6)']]} submit="Kirim laporan" onValid={d => setPending(p => [...p, `${d.judul} (oleh ${mask(d.nama)})`])} />
+        <ul aria-live="polite">{pending.map((p, i) => <li key={i} className="py-2">Menunggu verifikasi: {p}</li>)}</ul>
+      </section>
+    </main>
+  </div>;
+}
+
+function Form({ fields, submit, onValid }: { fields: [string, string][]; submit: string; onValid: (d: Record<string, string>) => void }) {
+  const [err, setErr] = useState<Record<string, string>>({});
+  const send = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const d = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const bad: Record<string, string> = {};
+    fields.forEach(([k, t]) => {
+      const v = (d[k] ?? '').trim();
+      if (!v) bad[k] = `${t} wajib diisi.`;
+      else if (k === 'hp' && !/^(\+62|0)\d{8,13}$/.test(v)) bad[k] = 'Gunakan format 08xx atau +62.';
+      else if ((k === 'x' || k === 'z') && !(Math.abs(Number(v)) <= 6)) bad[k] = 'Isi angka -6 sampai 6.';
+    });
+    setErr(bad);
+    if (!Object.keys(bad).length) { onValid(d); form.reset(); }
+  };
+  return <form noValidate onSubmit={send} className="grid max-w-md gap-3">
+    {fields.map(([k, t]) => <label key={k}>{t}<input name={k} maxLength={100} className="input" aria-invalid={!!err[k]} />{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</label>)}
+    <button className="btn justify-center">{submit}</button>
+  </form>;
+}
