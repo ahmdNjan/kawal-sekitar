@@ -81,3 +81,26 @@ main .linimasa li { padding:12px 14px; border-left-width:14px; }
 .chip[aria-current=page] { background:var(--cocoa); color:var(--cream); }
 .badge-baru { display:inline-block; margin-bottom:4px; padding:0 8px; border:2px solid #18191B; border-radius:99px; background:var(--butter); font:800 12px Archivo,sans-serif; }
 @media (min-width:768px) { .tab-bawah { flex-direction:row; gap:8px; font-size:14px; min-height:48px; padding:0 14px; } }
+
+.filter-panel { display:grid; gap:14px; margin-bottom:20px; padding:14px; background:#fff; border:3px solid #18191B; border-radius:8px; box-shadow:6px 6px 0 #18191B; }
+.filter-panel fieldset { min-width:0; }
+.filter-panel legend { margin-bottom:6px; font:800 16px Archivo,sans-serif; font-stretch:92%; }
+.filter-cari { position:relative; display:block; }
+.filter-cari svg { position:absolute; left:12px; top:50%; translate:0 -50%; }
+.filter-cari .input { margin-top:0; padding-left:40px; }
+.chip-baris { display:flex; gap:8px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:none; scroll-snap-type:x proximity; }
+.chip-baris .chip { scroll-snap-align:start; }
+.chip.bulat { min-width:44px; justify-content:center; padding:0 10px; }
+.chip[aria-current=page] { background:transparent; color:var(--cream); }
+.usul-kiri { display:flex; flex-direction:column; gap:10px; padding:16px; background:var(--butter); color:var(--cocoa); border-bottom:3px solid #18191B; }
+.usul-aturan { list-style:square; padding-left:18px; font-size:14px; }
+dialog[open] { animation:halaman .3s var(--ease); }
+@media (min-width:768px) { .usul-kiri { border-bottom:0; border-right:3px solid #18191B; } }
+@media (min-width:1024px) {
+  .chip-baris { flex-wrap:wrap; overflow:visible; }
+  .filter-panel { position:sticky; top:16px; margin-bottom:0; }
+  #laporan:not(.hidden) { display:grid; grid-template-columns:17rem 1fr; column-gap:24px; align-items:start; }
+  #laporan > h2 { grid-column:1/-1; }
+  #laporan > .filter-panel { grid-column:1; grid-row:2/5; }
+  #laporan > :not(h2):not(.filter-panel) { grid-column:2; }
+}

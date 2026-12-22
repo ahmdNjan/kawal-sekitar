@@ -2,13 +2,24 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import gsap from 'gsap';
+import { AnimatePresence, MotionConfig, animate, motion, useInView, useReducedMotion } from 'motion/react';
+import confetti from 'canvas-confetti';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { X, ThumbsUp, Users, Hammer, Map as IPeta, ListChecks as ILap, Activity, Megaphone, Bell as ILonceng } from 'lucide-react';
+import { X, ThumbsUp, Users, Hammer, Search, Map as IPeta, ListChecks as ILap, Activity, Megaphone, Bell as ILonceng } from 'lucide-react';
 import { AUDIT as AUDIT0, JADWAL as JADWAL0, KATEGORI, LAPORAN as LAPORAN0, SILA } from '@/data/mock';
 import type { Jadwal, Laporan, Layers, View } from '@/types/kawal';
 
 const Scene = dynamic(() => import('./KawalScene3D'), { ssr: false });
+const WARNA = ['#D8F23C', '#18191B', '#FF8A6B'];
+const burst = (el: HTMLElement) => { const r = el.getBoundingClientRect(); confetti({ particleCount: 40, spread: 70, startVelocity: 25, origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }, colors: WARNA, disableForReducedMotion: true, zIndex: 100 }); };
+const pesta = () => confetti({ particleCount: 90, spread: 100, origin: { y: 0.7 }, colors: WARNA, disableForReducedMotion: true, zIndex: 100 });
+function Hitung({ n }: { n: number }) {
+  const ref = useRef<HTMLElement>(null), lihat = useInView(ref, { once: true }), kurang = useReducedMotion();
+  const [v, setV] = useState(0);
+  useEffect(() => { if (!lihat) return; if (kurang) { setV(n); return; } const a = animate(0, n, { duration: 0.9, ease: 'easeOut', onUpdate: x => setV(Math.round(x)) }); return () => a.stop(); }, [lihat, n, kurang]);
+  return <b ref={ref}>{v}</b>;
+}
 type Hal = 'peta' | 'laporan' | 'bakti' | 'progres' | 'lapor';
 type Notif = { id: string; teks: string; waktu: string; baca: boolean };
 type Srv = { laporan: Laporan[]; jadwal: Jadwal[]; audit: { id: string; laporan_id: string; status: string; catatan: string }[] };
@@ -96,10 +107,10 @@ export default function KawalApp() {
   }, []);
 
   const count = (l: Laporan) => l.dukungan_awal;
-  const support = async (id: string) => {
+  const support = async (id: string, el?: HTMLElement) => {
     const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'dukungan', laporan_id: id }) }).catch(() => null);
     if (!r || !r.ok) { pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim dukungan, coba lagi.'); return; }
-    pesan('Dukungan terkirim, terima kasih.', true); setSup(s => { const next = [...new Set([...s, id])]; try { localStorage.setItem('dukungan', JSON.stringify(next)); } catch {} return next; });
+    pesan('Dukungan terkirim, terima kasih.', true); if (el) burst(el); setSup(s => { const next = [...new Set([...s, id])]; try { localStorage.setItem('dukungan', JSON.stringify(next)); } catch {} return next; });
     muat();
   };
   const list = LAPORAN.filter(l => (!f.kategori || l.kategori === f.kategori) && (!f.status || l.status === f.status) && (!f.sila || l.sila === Number(f.sila)) && fuzzy(f.q, `${l.lokasi} ${l.judul}`)).sort((a, b) => count(b) - count(a));
@@ -108,11 +119,11 @@ export default function KawalApp() {
   const fail = () => { setEnv(e => ({ ...e, webgl: false })); setReady(true); };
   const flat = view === 'denah' || (env.checked && !env.webgl);
   const done = fonts && (ready || flat);
-  const btnSupport = (l: Laporan) => <button className="btn" disabled={sup.includes(l.id)} onClick={() => support(l.id)}><ThumbsUp size={18} aria-hidden />{sup.includes(l.id) ? 'Sudah didukung' : 'Saya Terdampak'} ({count(l)})</button>;
+  const btnSupport = (l: Laporan) => <motion.button whileTap={{ scale: 0.9 }} className="btn" disabled={sup.includes(l.id)} onClick={e => support(l.id, e.currentTarget)}><motion.span key={sup.includes(l.id) ? 'y' : 'n'} animate={sup.includes(l.id) ? { scale: [1, 1.7, 1], rotate: [0, -25, 0] } : {}} className="inline-flex"><ThumbsUp size={18} aria-hidden /></motion.span>{sup.includes(l.id) ? 'Sudah didukung' : 'Saya Terdampak'} ({count(l)})</motion.button>;
 
-  return <div ref={root} className="overflow-x-clip">
+  return <MotionConfig reducedMotion="user"><div ref={root} className="overflow-x-clip">
     <nav aria-label="Halaman" className="pill-bar fixed bottom-3 left-1/2 z-40 -translate-x-1/2 border-[3px] border-[#18191B] shadow-[4px_4px_0_#18191B]">
-      {HAL.map(([id, t, Ikon]) => <button key={id} onClick={() => buka(id)} aria-current={hal === id ? 'page' : undefined} className="chip tab-bawah"><Ikon size={20} aria-hidden />{t}</button>)}
+      {HAL.map(([id, t, Ikon]) => <button key={id} onClick={() => buka(id)} aria-current={hal === id ? 'page' : undefined} className="chip tab-bawah relative">{hal === id && <motion.span layoutId="tab-aktif" transition={{ type: 'spring', stiffness: 400, damping: 32 }} className="absolute inset-0 rounded-full bg-[var(--cocoa)]" />}<span className="relative z-10 flex flex-col items-center md:flex-row md:gap-2"><Ikon size={20} aria-hidden />{t}</span></button>)}
     </nav>
     <button onClick={() => (bukaNotif ? tutupNotif() : setBukaNotif(true))} aria-label={'Notifikasi, ' + belum + ' belum dibaca'} aria-expanded={bukaNotif} className="fixed right-3 top-3 z-40 grid size-12 place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--cream)] text-[var(--cocoa)] shadow-[3px_3px_0_#18191B]">
       <ILonceng size={22} aria-hidden />
@@ -157,75 +168,86 @@ export default function KawalApp() {
       </details>
       
       {memilih && <div role="status" className="card absolute left-4 right-4 top-[124px] z-30 flex items-center justify-between gap-3 md:left-1/2 md:right-auto md:top-20 md:-translate-x-1/2"><span className="font-label">Ketuk lokasi di peta</span><button className="btn" onClick={() => setMemilih(false)}>Batal</button></div>}
-      {selected && <aside className="card absolute bottom-24 left-4 right-4 z-20 md:left-auto md:w-[268px]" aria-live="polite">
+      {selected && <motion.aside key={selected.id} initial={{ opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }} className="card absolute bottom-24 left-4 right-4 z-20 md:left-auto md:w-[268px]" aria-live="polite">
         <button className="absolute right-1 top-1 grid size-11 place-items-center" aria-label="Tutup detail" onClick={() => setSel(undefined)}><X size={18} /></button>
         <h2 className="font-display pr-8 text-2xl">{selected.judul}</h2><p className="my-2">{selected.ringkasan}</p>{btnSupport(selected)}
-      </aside>}
+      </motion.aside>}
     </section>
 
     <main className={`mx-auto max-w-5xl px-4 pb-32 pt-20 ${hal === 'peta' ? 'hidden' : ''}`}>
-      <section id="laporan" className={hal === 'laporan' ? 'halaman-masuk' : 'hidden'}><h2 className="title">Laporan warga</h2>
-        <div className="grid gap-3 md:grid-cols-4">
-          <label>Cari lokasi<input className="input" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} /></label>
-          {([['kategori', 'Kategori', KATEGORI.map(k => [k, k])], ['status', 'Status', ['menunggu', 'diproses', 'selesai'].map(s => [s, s])], ['sila', 'Sila', SILA.map((s, i) => [String(i + 1), `${i + 1}. ${s}`])]] as [keyof typeof f, string, string[][]][]).map(([k, t, o]) => <label key={k}>{t}<select className="input" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })}><option value="">Semua</option>{o.map(([v, x]) => <option key={v} value={v}>{x}</option>)}</select></label>)}
+      <section id="laporan" className={hal === 'laporan' ? 'halaman-masuk' : 'hidden'}><motion.h2 className="title" initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>Laporan warga</motion.h2>
+        <div className="filter-panel">
+          <label className="filter-cari"><span className="sr-only">Cari lokasi</span><Search size={18} aria-hidden /><input className="input" placeholder="Cari lokasi atau judul" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} /></label>
+          <fieldset><legend>Status</legend><div className="chip-baris">{['', 'menunggu', 'diproses', 'selesai'].map(s => <button type="button" key={s} className="chip" aria-pressed={f.status === s} onClick={() => setF({ ...f, status: s })}>{s || 'Semua'}</button>)}</div></fieldset>
+          <fieldset><legend>Sila</legend><div className="chip-baris">{['', '1', '2', '3', '4', '5'].map(s => <button type="button" key={s} className="chip bulat" title={s ? SILA[Number(s) - 1] : 'Semua'} aria-label={s ? 'Sila ' + s + ': ' + SILA[Number(s) - 1] : 'Semua sila'} aria-pressed={f.sila === s} onClick={() => setF({ ...f, sila: s })}>{s || 'Semua'}</button>)}</div></fieldset>
+          <fieldset><legend>Kategori</legend><div className="chip-baris">{['', ...KATEGORI].map(k => <button type="button" key={k} className="chip" aria-pressed={f.kategori === k} onClick={() => setF({ ...f, kategori: k })}>{k || 'Semua'}</button>)}</div></fieldset>
+          {(f.q || f.kategori || f.status || f.sila) && <button type="button" className="btn" onClick={() => setF({ q: '', kategori: '', status: '', sila: '' })}>Reset filter</button>}
         </div>
         <p className="font-label my-4" aria-live="polite">{list.length} laporan, diurutkan dari dukungan terbanyak</p>
-        <ul className="kartu-grid">{list.map(l => <li key={l.id} className={'kartu ' + l.status}>
+        <ul className="kartu-grid"><AnimatePresence mode="popLayout">{list.map((l, i) => <motion.li key={l.id} layout initial={{ opacity: 0, y: 24, rotate: i % 2 ? 1.5 : -1.5 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }} viewport={{ once: true, margin: '0px 0px -40px 0px' }} exit={{ opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 260, damping: 24, delay: (i % 6) * 0.05 }} whileHover={{ y: -4 }} className={'kartu ' + l.status}>
           <div className="kartu-kepala"><span>{l.mendesak && l.status !== 'selesai' ? 'Mendesak' : l.status}</span><span>Sila {l.sila}</span></div>
           <div className="kartu-isi"><h3 className="font-display text-3xl">{l.judul}</h3><p className="font-label">{l.lokasi}</p><p>{l.ringkasan}</p>{btnSupport(l)}{l.status !== 'selesai' && <button className="btn" onClick={() => { setUsul(l); dlgUsul.current?.showModal(); }}><Hammer size={18} aria-hidden />Usulkan kerja bakti</button>}</div>
-        </li>)}</ul>
+        </motion.li>)}</AnimatePresence></ul>
         {!list.length && <p className="py-6">Tidak ada laporan yang cocok. Kurangi filter atau ubah kata pencarian.</p>}
       </section>
 
-      <section id="bakti" className={hal === 'bakti' ? 'halaman-masuk' : 'hidden'}><h2 className="title">Agenda kerja bakti</h2>
+      <section id="bakti" className={hal === 'bakti' ? 'halaman-masuk' : 'hidden'}><motion.h2 className="title" initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>Agenda kerja bakti</motion.h2>
         <p className="mb-4">Gabung ke jadwal yang ada, atau usulkan kerja bakti baru lewat tombol di kartu laporan.</p>
-        <div className="grid gap-4 md:grid-cols-2">{JADWAL.map(j => { const n = j.terisi_awal; return <article key={j.id} className="card"><h3 className="font-display text-2xl">{j.judul}</h3><p>{new Date(j.tanggal).toLocaleDateString('id-ID', { dateStyle: 'full' })}</p><p>Alat: {j.alat}</p><div className="meter" role="img" aria-label={n + ' dari ' + j.kuota + ' relawan'}>{Array.from({ length: j.kuota }, (_, i) => <i key={i} className={i < n ? 'isi' : ''} />)}</div><p className="mb-2">{n} dari {j.kuota} relawan</p>
-          <button className="btn" disabled={n >= j.kuota || joined.includes(j.id)} onClick={() => { setJob(j); dlg.current?.showModal(); }}><Users size={18} aria-hidden />{joined.includes(j.id) ? 'Sudah terdaftar' : n >= j.kuota ? 'Kuota penuh' : 'Gabung relawan'}</button></article>; })}</div>
+        <div className="grid gap-4 md:grid-cols-2">{JADWAL.map((j, idx) => { const n = j.terisi_awal; return <motion.article key={j.id} initial={{ opacity: 0, x: idx % 2 ? 60 : -60 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 200, damping: 22 }} className="card"><h3 className="font-display text-2xl">{j.judul}</h3><p>{new Date(j.tanggal).toLocaleDateString('id-ID', { dateStyle: 'full' })}</p><p>Alat: {j.alat}</p><div className="meter" role="img" aria-label={n + ' dari ' + j.kuota + ' relawan'}>{Array.from({ length: j.kuota }, (_, i) => <motion.i key={i} initial={{ scale: 0 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.025, type: 'spring', stiffness: 400, damping: 18 }} className={i < n ? 'isi' : ''} />)}</div><p className="mb-2">{n} dari {j.kuota} relawan</p>
+          <button className="btn" disabled={n >= j.kuota || joined.includes(j.id)} onClick={() => { setJob(j); dlg.current?.showModal(); }}><Users size={18} aria-hidden />{joined.includes(j.id) ? 'Sudah terdaftar' : n >= j.kuota ? 'Kuota penuh' : 'Gabung relawan'}</button></motion.article>; })}</div>
         <dialog ref={dlg} className="card m-auto w-[min(92vw,26rem)]" aria-label="Gabung relawan">
           <h3 className="font-display text-2xl">{job?.judul}</h3>
           <Form key={job?.id} fields={[['nama', 'Nama'], ['hp', 'Nomor HP']]} submit="Gabung relawan" onValid={async d => {
     if (!job) return;
     const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'relawan', jadwal_id: job.id, nama: d.nama, hp: d.hp }) }).catch(() => null);
-    if (r?.ok) { setJoined(s => [...new Set([...s, job.id])]); muat(); dlg.current?.close(); pesan('Pendaftaran relawan berhasil: ' + job.judul, true); }
+    if (r?.ok) { setJoined(s => [...new Set([...s, job.id])]); muat(); dlg.current?.close(); pesan('Pendaftaran relawan berhasil: ' + job.judul, true); pesta(); }
     else { dlg.current?.close(); pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mendaftar, coba lagi.'); }
   }} />
           <button className="chip mt-2" onClick={() => dlg.current?.close()}>Batal</button>
         </dialog>
       </section>
 
-      <dialog ref={dlgUsul} className="card m-auto w-[min(92vw,26rem)]" aria-label="Usulkan kerja bakti">
-        <h3 className="font-display text-2xl">Usulkan kerja bakti</h3>
-        <p className="my-2">{usul?.judul}. Usulan tayang di agenda setelah diverifikasi pengurus.</p>
-        <Form key={usul?.id} fields={[['tanggal', 'Tanggal usulan'], ['alat', 'Alat atau bahan yang dibutuhkan'], ['kuota', 'Jumlah relawan dibutuhkan'], ['nama', 'Nama pengusul']]} submit="Kirim usulan" onValid={async d => {
-          if (!usul) return;
-          const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'usul_bakti', laporan_id: usul.id, tanggal: d.tanggal, alat: d.alat, kuota: d.kuota, nama: d.nama }) }).catch(() => null);
-          if (r?.ok) { dlgUsul.current?.close(); pesan('Usulan terkirim. Tayang di agenda setelah diverifikasi pengurus.', true); }
-          else { dlgUsul.current?.close(); pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim usulan, coba lagi.'); }
-        }} />
-        <button className="chip mt-2" onClick={() => dlgUsul.current?.close()}>Batal</button>
+      <dialog ref={dlgUsul} className="card usul m-auto w-[min(94vw,44rem)] overflow-hidden p-0" aria-label="Usulkan kerja bakti">
+        <div className="grid md:grid-cols-[15rem_1fr]">
+          <div className="usul-kiri">
+            <Hammer size={34} aria-hidden />
+            <h3 className="font-display text-3xl">Usulkan kerja bakti</h3>
+            <p className="font-label">{usul?.judul}</p>
+            <ul className="usul-aturan"><li>Maks. 2 usulan menunggu per perangkat</li><li>Tanggal dalam 90 hari ke depan</li><li>Tayang setelah diverifikasi pengurus</li></ul>
+          </div>
+          <div className="p-4">
+            <Form key={usul?.id} kelas="grid-cols-2" lebar={{ alat: 'col-span-2', nama: 'col-span-2' }} fields={[['tanggal', 'Tanggal usulan'], ['kuota', 'Jumlah relawan'], ['alat', 'Alat atau bahan yang dibutuhkan'], ['nama', 'Nama pengusul']]} submit="Kirim usulan" onValid={async d => {
+              if (!usul) return;
+              const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'usul_bakti', laporan_id: usul.id, tanggal: d.tanggal, alat: d.alat, kuota: d.kuota, nama: d.nama }) }).catch(() => null);
+              if (r?.ok) { dlgUsul.current?.close(); pesan('Usulan terkirim. Tayang di agenda setelah diverifikasi pengurus.', true); }
+              else { dlgUsul.current?.close(); pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim usulan, coba lagi.'); }
+            }} />
+            <button className="chip mt-2" onClick={() => dlgUsul.current?.close()}>Batal</button>
+          </div>
+        </div>
       </dialog>
-      <section id="progres" className={hal === 'progres' ? 'halaman-masuk' : 'hidden'}><h2 className="title">Progres penanganan</h2>
-        <div className="ubin">{['menunggu', 'diproses', 'selesai'].map(st => <button key={st} className={st} onClick={() => { setF({ q: '', kategori: '', sila: '', status: st }); buka('laporan'); }}><b>{LAPORAN.filter(l => l.status === st).length}</b>Lihat yang {st}</button>)}</div>
+      <section id="progres" className={hal === 'progres' ? 'halaman-masuk' : 'hidden'}><motion.h2 className="title" initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>Progres penanganan</motion.h2>
+        <div className="ubin">{['menunggu', 'diproses', 'selesai'].map(st => <motion.button key={st} whileHover={{ y: -4, rotate: -1.5 }} whileTap={{ scale: 0.95 }} className={st} onClick={() => { setF({ q: '', kategori: '', sila: '', status: st }); buka('laporan'); }}><Hitung n={LAPORAN.filter(l => l.status === st).length} />Lihat yang {st}</motion.button>)}</div>
         <div className="h-72"><ResponsiveContainer><BarChart data={chart}>
           <defs><pattern id="garis" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#D8F23C" /><rect width="2" height="6" fill="#18191B" /></pattern></defs>
           <CartesianGrid vertical={false} /><XAxis dataKey="nama" /><YAxis allowDecimals={false} width={28} /><Tooltip /><Legend />
           <Bar dataKey="Menunggu" stackId="a" fill="#F5F4EE" stroke="#18191B" /><Bar dataKey="Diproses" stackId="a" fill="url(#garis)" stroke="#18191B" /><Bar dataKey="Selesai" stackId="a" fill="#18191B" />
         </BarChart></ResponsiveContainer></div>
-        <ol className="linimasa">{AUDIT.map(a => <li key={a.id} className={a.status}><time className="font-label">{a.created_at}</time><p>{LAPORAN.find(l => l.id === a.laporan_id)?.judul}: {a.catatan} ({a.aktor})</p></li>)}</ol>
+        <ol className="linimasa">{AUDIT.map(a => <motion.li key={a.id} initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className={a.status}><time className="font-label">{a.created_at}</time><p>{LAPORAN.find(l => l.id === a.laporan_id)?.judul}: {a.catatan} ({a.aktor})</p></motion.li>)}</ol>
       </section>
 
-      <section id="lapor" className={hal === 'lapor' ? 'halaman-masuk' : 'hidden'}><h2 className="title">Lapor masalah</h2>
+      <section id="lapor" className={hal === 'lapor' ? 'halaman-masuk' : 'hidden'}><motion.h2 className="title" initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>Lapor masalah</motion.h2>
         <p className="mb-3">Laporan tayang setelah diverifikasi pengurus.</p>
         <div className="card mb-4 max-w-md">
           <p className="font-label mb-2">Pilih lokasi</p>
           <svg viewBox="-7 -7 14 14" className="w-full rounded-lg border-[3px] border-[#18191B] bg-[#cfcbbd]" role="img" aria-label="Pratinjau titik laporan pada denah. Ketuk untuk memilih lokasi." onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setTitik({ x: jepit(((e.clientX - r.left) / r.width) * 14 - 7), z: jepit(((e.clientY - r.top) / r.height) * 14 - 7) }); }}>
             {LAPORAN.map(l => <circle key={l.id} cx={l.grid_x} cy={l.grid_z} r="0.3" fill="#18191B" opacity=".5" />)}
-            {titik && <g><circle cx={titik.x} cy={titik.z} r="0.9" fill="#D8F23C" stroke="#18191B" strokeWidth="0.15" /><circle cx={titik.x} cy={titik.z} r="0.25" fill="#18191B" /></g>}
+            {titik && <g><motion.circle key={titik.x + ':' + titik.z} cx={titik.x} cy={titik.z} initial={{ r: 0.2, opacity: 0.9 }} animate={{ r: 2, opacity: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }} fill="#D8F23C" /><circle cx={titik.x} cy={titik.z} r="0.9" fill="#D8F23C" stroke="#18191B" strokeWidth="0.15" /><circle cx={titik.x} cy={titik.z} r="0.25" fill="#18191B" /></g>}
           </svg>
           <p className="my-2">{titik ? 'Titik: X ' + titik.x + ', Z ' + titik.z : 'Belum ada titik. Ketuk denah di atas.'}</p>
           <button type="button" className="btn" onClick={() => { setMemilih(true); buka('peta'); }}>Pilih langsung di peta 3D</button>
         </div>
-        <Form nilai={titik ? { x: String(titik.x), z: String(titik.z) } : undefined} onUbah={(k, v) => { if (k === 'x' || k === 'z') setTitik(t => ({ x: t?.x ?? 0, z: t?.z ?? 0, [k]: jepit(Number(v) || 0) })); }} fields={[['judul', 'Judul masalah'], ['lokasi', 'Lokasi'], ['ringkasan', 'Ringkasan'], ['kategori', 'Kategori'], ['sila', 'Sila'], ['urgensi', 'Urgensi'], ['nama', 'Nama pelapor'], ['x', 'Koordinat X (-6 sampai 6)'], ['z', 'Koordinat Z (-6 sampai 6)']]} submit="Kirim laporan" onValid={async d => {
+        <Form kelas="max-w-3xl grid-cols-2" lebar={{ judul: 'col-span-2', lokasi: 'col-span-2', ringkasan: 'col-span-2', kategori: 'col-span-2', nama: 'col-span-2' }} nilai={titik ? { x: String(titik.x), z: String(titik.z) } : undefined} onUbah={(k, v) => { if (k === 'x' || k === 'z') setTitik(t => ({ x: t?.x ?? 0, z: t?.z ?? 0, [k]: jepit(Number(v) || 0) })); }} fields={[['judul', 'Judul masalah'], ['lokasi', 'Lokasi'], ['ringkasan', 'Ringkasan'], ['kategori', 'Kategori'], ['sila', 'Sila'], ['urgensi', 'Urgensi'], ['nama', 'Nama pelapor'], ['x', 'Koordinat X (-6 sampai 6)'], ['z', 'Koordinat Z (-6 sampai 6)']]} submit="Kirim laporan" onValid={async d => {
     const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'lapor', judul: d.judul, lokasi: d.lokasi, ringkasan: d.ringkasan, nama: d.nama, kategori: d.kategori, sila: d.sila, urgensi: d.urgensi, grid_x: d.x, grid_z: d.z, idempotency_key: crypto.randomUUID() }) }).catch(() => null);
     if (r?.ok) { setPending(p => [...p, d.judul + ' (oleh ' + mask(d.nama) + ')']); setTitik(undefined); pesan('Laporan terkirim: ' + d.judul + '. Menunggu verifikasi pengurus.', true); }
     else pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim, coba lagi.');
@@ -233,11 +255,11 @@ export default function KawalApp() {
         <ul aria-live="polite">{pending.map((p, i) => <li key={i} className="py-2">Menunggu verifikasi: {p}</li>)}</ul>
       </section>
     </main>
-  </div>;
+  </div></MotionConfig>;
 }
 
 const OPSI: Record<string, string[]> = { kategori: KATEGORI, sila: ['1', '2', '3', '4', '5'], urgensi: ['rendah', 'sedang', 'mendesak'] };
-function Form({ fields, submit, onValid, nilai, onUbah }: { fields: [string, string][]; submit: string; onValid: (d: Record<string, string>) => void; nilai?: Record<string, string>; onUbah?: (k: string, v: string) => void }) {
+function Form({ fields, submit, onValid, nilai, onUbah, kelas, lebar }: { kelas?: string; lebar?: Record<string, string>; fields: [string, string][]; submit: string; onValid: (d: Record<string, string>) => void; nilai?: Record<string, string>; onUbah?: (k: string, v: string) => void }) {
   const ref = useRef<HTMLFormElement>(null);
   const nx = nilai?.x, nz = nilai?.z;
   useEffect(() => { const f = ref.current; if (!f) return; ([['x', nx], ['z', nz]] as const).forEach(([k, v]) => { const el = f.elements.namedItem(k); if (v !== undefined && el instanceof HTMLInputElement && document.activeElement !== el) el.value = v; }); }, [nx, nz]);
@@ -260,9 +282,9 @@ function Form({ fields, submit, onValid, nilai, onUbah }: { fields: [string, str
     setErr(bad);
     if (!Object.keys(bad).length) { setSibuk(true); Promise.resolve(onValid(d)).finally(() => setSibuk(false)); form.reset(); }
   };
-  return <form ref={ref} noValidate onSubmit={send} className="grid max-w-md gap-3">
+  return <form ref={ref} noValidate onSubmit={send} className={'grid gap-3 ' + (kelas ?? 'max-w-md')}>
     <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px]" />
-    {fields.map(([k, t]) => <label key={k}>{t}{OPSI[k] ? <select name={k} defaultValue="" className="input" aria-invalid={!!err[k]}><option value="" disabled>Pilih</option>{OPSI[k].map(o => <option key={o}>{o}</option>)}</select> : <input name={k} type={k === 'tanggal' ? 'date' : k === 'kuota' ? 'number' : undefined} maxLength={100} className="input" aria-invalid={!!err[k]} onChange={e => onUbah?.(k, e.target.value)} />}{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</label>)}
-    <button className="btn justify-center" disabled={sibuk}>{sibuk ? 'Mengirim...' : submit}</button>
+    {fields.map(([k, t], idx) => <motion.label key={k} className={lebar?.[k]} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: idx * 0.04 }}>{t}{OPSI[k] ? <select name={k} defaultValue="" className="input" aria-invalid={!!err[k]}><option value="" disabled>Pilih</option>{OPSI[k].map(o => <option key={o}>{o}</option>)}</select> : <input name={k} type={k === 'tanggal' ? 'date' : k === 'kuota' ? 'number' : undefined} maxLength={100} className="input" aria-invalid={!!err[k]} onChange={e => onUbah?.(k, e.target.value)} />}{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</motion.label>)}
+    <button className="btn justify-center [grid-column:1/-1]" disabled={sibuk}>{sibuk ? 'Mengirim...' : submit}</button>
   </form>;
 }
