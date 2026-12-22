@@ -13,7 +13,7 @@ export interface KawalRepository {
   lapor(d: Lapor): Promise<{ id: string }>;
   dukung(laporanId: string, ip: string): Promise<{ duplikat: boolean }>;
   daftarRelawan(jadwalId: string, nama: string, hp: string): Promise<{ duplikat: boolean }>;
-  usulBakti(d: { laporan_id: string; tanggal: string; alat: string; kuota: number; nama: string }): Promise<{ id: string }>;
+  usulBakti(d: { laporan_id: string; tanggal: string; alat: string; kuota: number; nama: string }, ip: string): Promise<{ id: string }>;
   catatProgres(secret: string, laporanId: string, status: string, catatan: string, alat: string): Promise<void>;
   ping(): Promise<void>;
 }
@@ -52,6 +52,12 @@ const append = (tab: Tab, row: (string | number)[]) => retry(() => api().spreads
 }));
 const now = () => new Date().toISOString();
 
+async function pastikanKolom() {
+  const sid = env('GOOGLE_SHEET_ID');
+  const h = await retry(() => api().spreadsheets.values.get({ spreadsheetId: sid, range: 'jadwal_kerja_bakti!1:1' }));
+  if (!(h.data.values?.[0] ?? []).includes('pengusul_hash')) await retry(() => api().spreadsheets.values.update({ spreadsheetId: sid, range: 'jadwal_kerja_bakti!I1', valueInputOption: 'RAW', requestBody: { values: [['pengusul_hash']] } }));
+}
+
 export const repo: KawalRepository = {
   readAll: () => read(TABS),
   async lapor(d) {
@@ -87,14 +93,22 @@ export const repo: KawalRepository = {
     if (urutanRelawan(after, jadwalId, key) >= Number(j.kuota)) throw new AppError(409, 'Kuota penuh');
     return { duplikat: false };
   },
-  async usulBakti(d) {
+  async usulBakti(d, ip) {
     const db = await read(['laporan_masalah', 'jadwal_kerja_bakti']);
     const lap = approved(db.laporan_masalah).find(r => r.id === d.laporan_id);
     if (!lap) throw new AppError(404, 'Laporan tidak ditemukan');
-    if (db.jadwal_kerja_bakti.filter(r => r.laporan_id === d.laporan_id && r.status_moderasi === 'pending').length >= 3) throw new AppError(409, 'Sudah ada usulan yang menunggu verifikasi');
-    const id = 'J-' + randomUUID().slice(0, 8), t = now();
-    await append('jadwal_kerja_bakti', [id, d.laporan_id, 'Usulan: ' + lap.judul, d.tanggal, d.alat, d.kuota, 'buka', 'pending']);
-    await append('audit_progres_log', [randomUUID(), d.laporan_id, String(lap.status_penanganan), 'Warga mengusulkan kerja bakti (' + maskNama(d.nama) + ')', '-', 'Warga', t, d.laporan_id + ':usul:' + id]);
+    const hari = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    if (d.tanggal < hari(0) || d.tanggal > hari(90)) throw new AppError(400, 'Tanggal harus dalam 90 hari ke depan');
+    const pengusul = sha(ip + env('VOTE_HASH_SALT') + 'usul');
+    const menunggu = db.jadwal_kerja_bakti.filter(r => r.status_moderasi === 'pending');
+    const kembar = menunggu.find(r => r.pengusul_hash === pengusul && r.laporan_id === d.laporan_id && r.tanggal === d.tanggal);
+    if (kembar) return { id: String(kembar.id) };
+    if (menunggu.filter(r => r.pengusul_hash === pengusul).length >= 2) throw new AppError(429, 'Kamu sudah punya 2 usulan yang menunggu verifikasi. Tunggu pengurus memeriksanya.');
+    if (menunggu.filter(r => r.laporan_id === d.laporan_id).length >= 3) throw new AppError(409, 'Laporan ini sudah punya 3 usulan yang menunggu verifikasi.');
+    if (menunggu.length >= 30) throw new AppError(503, 'Antrean usulan sedang penuh, coba lagi nanti.');
+    await pastikanKolom();
+    const id = 'J-' + randomUUID().slice(0, 8);
+    await append('jadwal_kerja_bakti', [id, d.laporan_id, 'Usulan: ' + lap.judul, d.tanggal, d.alat, d.kuota, 'buka', 'pending', pengusul]);
     return { id };
   },
   async catatProgres(secret, laporanId, status, catatan, alat) {

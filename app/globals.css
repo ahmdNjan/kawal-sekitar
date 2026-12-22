@@ -74,3 +74,10 @@ main .linimasa li { padding:12px 14px; border-left-width:14px; }
 #lapor .title, #lapor .btn { background:#fff; }
 
 @media (max-width:767px) { .pin-tag { display:none; } .pin[aria-pressed=true] .pin-tag { display:block; } .pill-bar { gap:2px; } .pill-bar .chip { padding:0 8px; font-size:13px; } }
+
+.halaman-masuk { animation:halaman .35s var(--ease); }
+@keyframes halaman { from { opacity:0; transform:translateY(12px); } }
+.tab-bawah { flex-direction:column; justify-content:center; gap:2px; min-width:60px; min-height:52px; padding:0 6px; font-size:12px; }
+.chip[aria-current=page] { background:var(--cocoa); color:var(--cream); }
+.badge-baru { display:inline-block; margin-bottom:4px; padding:0 8px; border:2px solid #18191B; border-radius:99px; background:var(--butter); font:800 12px Archivo,sans-serif; }
+@media (min-width:768px) { .tab-bawah { flex-direction:row; gap:8px; font-size:14px; min-height:48px; padding:0 14px; } }

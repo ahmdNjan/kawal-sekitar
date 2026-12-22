@@ -16,9 +16,9 @@ const skema = z.discriminatedUnion('aksi', [
 ]);
 // Per instance serverless: rem dasar, bukan jaminan global
 const hits = new Map<string, number[]>();
-function batasi(ip: string) {
-  const t = Date.now(), a = (hits.get(ip) ?? []).filter(x => t - x < 60_000);
-  if (a.length >= 8) throw new AppError(429, 'Terlalu banyak permintaan, tunggu 1 menit.');
+function batasi(ip: string, maks = 8, jendela = 60_000) {
+  const t = Date.now(), a = (hits.get(ip) ?? []).filter(x => t - x < jendela);
+  if (a.length >= maks) throw new AppError(429, 'Terlalu banyak permintaan, tunggu 1 menit.');
   if (hits.size > 5000) hits.clear();
   hits.set(ip, [...a, t]);
 }
@@ -30,9 +30,10 @@ export function POST(req: Request) {
     const p = skema.safeParse(await req.json().catch(() => null));
     if (!p.success) return Response.json({ error: 'Data tidak valid', detail: p.error.flatten().fieldErrors }, { status: 400 });
     const d = p.data;
+    if (d.aksi === 'usul_bakti') batasi(ip + ':usul', 3, 3_600_000);
     const hasil = d.aksi === 'lapor' ? await repo.lapor(d)
       : d.aksi === 'dukungan' ? await repo.dukung(d.laporan_id, ip)
-      : d.aksi === 'usul_bakti' ? await repo.usulBakti(d)
+      : d.aksi === 'usul_bakti' ? await repo.usulBakti(d, ip)
       : await repo.daftarRelawan(d.jadwal_id, d.nama, d.hp);
     revalidateTag('kawal-data', { expire: 0 });
     return Response.json({ ok: true, ...hasil }, { status: d.aksi === 'lapor' ? 201 : 200 });

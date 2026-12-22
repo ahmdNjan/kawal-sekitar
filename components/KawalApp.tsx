@@ -4,11 +4,15 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { X, ThumbsUp, Users, Hammer } from 'lucide-react';
+import { X, ThumbsUp, Users, Hammer, Map as IPeta, ListChecks as ILap, Activity, Megaphone, Bell as ILonceng } from 'lucide-react';
 import { AUDIT as AUDIT0, JADWAL as JADWAL0, KATEGORI, LAPORAN as LAPORAN0, SILA } from '@/data/mock';
 import type { Jadwal, Laporan, Layers, View } from '@/types/kawal';
 
 const Scene = dynamic(() => import('./KawalScene3D'), { ssr: false });
+type Hal = 'peta' | 'laporan' | 'bakti' | 'progres' | 'lapor';
+type Notif = { id: string; teks: string; waktu: string; baca: boolean };
+type Srv = { laporan: Laporan[]; jadwal: Jadwal[]; audit: { id: string; laporan_id: string; status: string; catatan: string }[] };
+const HAL: [Hal, string, typeof Hammer][] = [['peta', 'Peta', IPeta], ['laporan', 'Laporan', ILap], ['bakti', 'Bakti', Hammer], ['progres', 'Progres', Activity], ['lapor', 'Lapor', Megaphone]];
 const NAV = [['peta', 'Peta'], ['laporan', 'Laporan'], ['bakti', 'Kerja Bakti'], ['progres', 'Progres'], ['lapor', 'Lapor']];
 const jepit = (v: number) => Math.max(-6, Math.min(6, +v.toFixed(1)));
 const mask = (s: string) => s.trim().split(/\s+/).map(w => w[0] + '***').join(' ');
@@ -17,8 +21,36 @@ const fuzzy = (q: string, t: string) => { let i = 0; const s = q.toLowerCase().r
 export default function KawalApp() {
   const [data, setData] = useState({ laporan: LAPORAN0, jadwal: JADWAL0, audit: AUDIT0 });
   const LAPORAN = data.laporan, JADWAL = data.jadwal, AUDIT = data.audit;
-  const muat = () => fetch('/api/kawal').then(r => (r.ok ? r.json() : Promise.reject())).then(d => setData({ laporan: d.laporan, jadwal: d.jadwal, audit: d.audit })).catch(() => {});
-  useEffect(() => { muat(); }, []);
+  const [hal, setHal] = useState<Hal>('peta');
+  const [notif, setNotif] = useState<Notif[]>([]);
+  const [bukaNotif, setBukaNotif] = useState(false);
+  const [toast, setToast] = useState('');
+  const belum = notif.filter(n => !n.baca).length;
+  const mulai = useRef(true);
+  const buka = (h: Hal) => { if (h !== hal) history.pushState(null, '', '#' + h); setHal(h); window.scrollTo(0, 0); };
+  const kirimNotif = (teks: string, id: string = crypto.randomUUID()) => setNotif(n => (n.some(x => x.id === id) ? n : [{ id, teks, waktu: new Date().toISOString(), baca: false }, ...n].slice(0, 30)));
+  const pesan = (t: string, simpan = false) => { setToast(t); setTimeout(() => setToast(''), 4500); if (simpan) kirimNotif(t); };
+  const tutupNotif = () => { setBukaNotif(false); setNotif(n => n.map(x => ({ ...x, baca: true }))); };
+  const sinkron = (d: Srv) => {
+    let lihat: string[] | null = null;
+    try { lihat = JSON.parse(localStorage.getItem('kawal-seen') ?? 'null'); } catch {}
+    const judul = (id: string) => d.laporan.find(l => l.id === id)?.judul ?? 'Laporan';
+    if (lihat) {
+      const l = lihat, baru = new Set(d.laporan.filter(x => !l.includes('l:' + x.id)).map(x => x.id));
+      d.laporan.filter(x => baru.has(x.id)).forEach(x => kirimNotif('Laporan baru tayang: ' + x.judul, 'l:' + x.id));
+      d.jadwal.filter(j => !l.includes('j:' + j.id)).forEach(j => kirimNotif('Jadwal kerja bakti baru: ' + j.judul, 'j:' + j.id));
+      d.audit.filter(a => !l.includes('a:' + a.id) && !baru.has(a.laporan_id)).forEach(a => kirimNotif(judul(a.laporan_id) + ': status ' + a.status + '. ' + a.catatan, 'a:' + a.id));
+    }
+    try { localStorage.setItem('kawal-seen', JSON.stringify([...d.laporan.map(x => 'l:' + x.id), ...d.jadwal.map(x => 'j:' + x.id), ...d.audit.map(x => 'a:' + x.id)])); } catch {}
+  };
+  useEffect(() => {
+    const baca = () => { const h = location.hash.slice(1); setHal((['peta', 'laporan', 'bakti', 'progres', 'lapor'].includes(h) ? h : 'peta') as Hal); };
+    baca(); addEventListener('popstate', baca); return () => removeEventListener('popstate', baca);
+  }, []);
+  useEffect(() => { try { setNotif(JSON.parse(localStorage.getItem('kawal-notif') ?? '[]')); } catch {} }, []);
+  useEffect(() => { if (mulai.current) { mulai.current = false; return; } try { localStorage.setItem('kawal-notif', JSON.stringify(notif)); } catch {} }, [notif]);
+  const muat = () => fetch('/api/kawal').then(r => (r.ok ? r.json() : Promise.reject())).then(d => { setData({ laporan: d.laporan, jadwal: d.jadwal, audit: d.audit }); sinkron(d); }).catch(() => {});
+  useEffect(() => { muat(); const t = setInterval(() => { if (document.visibilityState === 'visible') muat(); }, 60000); return () => clearInterval(t); }, []);
   const [view, setView] = useState<View>('3d');
   const [layers, setLayers] = useState<Layers>({ malam: false, banjir: true, akses: true, bakti: true });
   const [sel, setSel] = useState<string>();
@@ -66,8 +98,8 @@ export default function KawalApp() {
   const count = (l: Laporan) => l.dukungan_awal;
   const support = async (id: string) => {
     const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'dukungan', laporan_id: id }) }).catch(() => null);
-    if (!r || !r.ok) { alert((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim dukungan, coba lagi.'); return; }
-    setSup(s => { const next = [...new Set([...s, id])]; try { localStorage.setItem('dukungan', JSON.stringify(next)); } catch {} return next; });
+    if (!r || !r.ok) { pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim dukungan, coba lagi.'); return; }
+    pesan('Dukungan terkirim, terima kasih.', true); setSup(s => { const next = [...new Set([...s, id])]; try { localStorage.setItem('dukungan', JSON.stringify(next)); } catch {} return next; });
     muat();
   };
   const list = LAPORAN.filter(l => (!f.kategori || l.kategori === f.kategori) && (!f.status || l.status === f.status) && (!f.sila || l.sila === Number(f.sila)) && fuzzy(f.q, `${l.lokasi} ${l.judul}`)).sort((a, b) => count(b) - count(a));
@@ -79,35 +111,51 @@ export default function KawalApp() {
   const btnSupport = (l: Laporan) => <button className="btn" disabled={sup.includes(l.id)} onClick={() => support(l.id)}><ThumbsUp size={18} aria-hidden />{sup.includes(l.id) ? 'Sudah didukung' : 'Saya Terdampak'} ({count(l)})</button>;
 
   return <div ref={root} className="overflow-x-clip">
+    <nav aria-label="Halaman" className="pill-bar fixed bottom-3 left-1/2 z-40 -translate-x-1/2 border-[3px] border-[#18191B] shadow-[4px_4px_0_#18191B]">
+      {HAL.map(([id, t, Ikon]) => <button key={id} onClick={() => buka(id)} aria-current={hal === id ? 'page' : undefined} className="chip tab-bawah"><Ikon size={20} aria-hidden />{t}</button>)}
+    </nav>
+    <button onClick={() => (bukaNotif ? tutupNotif() : setBukaNotif(true))} aria-label={'Notifikasi, ' + belum + ' belum dibaca'} aria-expanded={bukaNotif} className="fixed right-3 top-3 z-40 grid size-12 place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--cream)] text-[var(--cocoa)] shadow-[3px_3px_0_#18191B]">
+      <ILonceng size={22} aria-hidden />
+      {belum > 0 && <span key={belum} className="badge absolute -right-2 -top-2 border-2 border-[#18191B] text-xs font-bold">{belum > 9 ? '9+' : belum}</span>}
+    </button>
+    {bukaNotif && <>
+      <div className="fixed inset-0 z-[39]" onClick={tutupNotif} aria-hidden />
+      <div role="dialog" aria-label="Notifikasi" onKeyDown={e => { if (e.key === 'Escape') tutupNotif(); }} className="card fixed right-3 top-[68px] z-50 max-h-[70svh] w-[min(92vw,22rem)] overflow-y-auto border-[3px] border-[#18191B] shadow-[6px_6px_0_#18191B]">
+        <div className="mb-2 flex items-center justify-between"><h2 className="font-display text-2xl">Notifikasi</h2><button autoFocus className="grid size-11 place-items-center" aria-label="Tutup notifikasi" onClick={tutupNotif}><X size={18} /></button></div>
+        {notif.length ? <ul>{notif.map(n => <li key={n.id} className="border-t border-[var(--line)] py-3">{!n.baca && <span className="badge-baru">Baru</span>}<p className={n.baca ? '' : 'font-bold'}>{n.teks}</p><time className="text-sm opacity-70">{new Date(n.waktu).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}</time></li>)}</ul> : <p>Belum ada pemberitahuan.</p>}
+        {notif.length > 0 && <button className="chip mt-2" onClick={() => setNotif([])}>Kosongkan</button>}
+      </div>
+    </>}
+    {toast && <div role="status" className="card fixed bottom-[88px] left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 border-[3px] border-[#18191B] shadow-[4px_4px_0_#18191B]">{toast}</div>}
     <div aria-hidden className={`loader ${done ? 'loader-out' : ''}`}><span className="font-display loader-text">Kawal Sekitar</span></div>
 
-    <section id="peta" className={`relative h-[100svh] ${layers.malam && !flat ? 'night' : ''}`}>
+    <section id="peta" className={`relative h-[100svh] ${layers.malam && !flat ? 'night' : ''} ${hal === 'peta' ? '' : 'hidden'}`}>
       <div className="absolute inset-0">
         {flat && <svg viewBox="-7 -7 14 14" className="size-full" role="group" aria-label="Denah blok">
           <rect x="-6" y="-6" width="12" height="12" rx="0.4" fill="#F5F4EE" />
           {LAPORAN.map(l => <g key={l.id} role="button" tabIndex={0} aria-label={l.judul} className="cursor-pointer" onClick={() => setSel(l.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(l.id); } }}>
             <circle cx={l.grid_x} cy={l.grid_z} r="0.7" fill="#18191B" /><text x={l.grid_x} y={l.grid_z + 0.15} fontSize="0.45" textAnchor="middle" fill="#F5F4EE">{l.id}</text><text x={l.grid_x} y={l.grid_z + 1.15} fontSize="0.4" textAnchor="middle">{l.mendesak ? 'mendesak' : l.status}</text></g>)}
         </svg>}
-        {env.checked && env.webgl && <div className={flat ? 'invisible absolute inset-0' : 'size-full'}><Scene key={kunci} aktif={terlihat} onLost={hilang} items={LAPORAN} layers={layers} view={view} selected={selected} onSelect={setSel} titik={titik} onPick={memilih ? (x, z) => { setTitik({ x: jepit(x), z: jepit(z) }); setMemilih(false); document.getElementById('lapor')?.scrollIntoView({ behavior: 'smooth' }); } : undefined} scroll={scroll} reduced={env.reduced} small={env.small} onReady={() => setReady(true)} onFail={fail} /></div>}
+        {env.checked && env.webgl && <div className={flat ? 'invisible absolute inset-0' : 'size-full'}><Scene key={kunci} aktif={terlihat} onLost={hilang} items={LAPORAN} layers={layers} view={view} selected={selected} onSelect={setSel} titik={titik} onPick={memilih ? (x, z) => { setTitik({ x: jepit(x), z: jepit(z) }); setMemilih(false); buka('lapor'); } : undefined} scroll={scroll} reduced={env.reduced} small={env.small} onReady={() => setReady(true)} onFail={fail} /></div>}
       </div>
 
       <header className="hero-copy hud-text pointer-events-none absolute left-4 top-4 z-10 max-w-xs">
-        <p className="font-display text-xl md:text-2xl">Kawal Sekitar</p>
+        <p className="font-display text-lg md:text-2xl">Kawal Sekitar</p>
         <h1 className="font-display sr-only mt-3 text-4xl md:not-sr-only md:text-6xl">Lihat, dukung, bereskan bareng</h1>
         <p className="mt-2 hidden md:block">Peta masalah lingkungan dan jadwal kerja bakti warga.</p>
       </header>
       <div role="group" aria-label="Tampilan" className="pill-bar absolute left-1/2 top-[72px] z-10 -translate-x-1/2 md:top-4">
         {([['3d', 'Peta 3D'], ['sila', 'Lensa Pancasila']] as const).map(([v, t]) => <button key={v} className="chip" aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>)}
       </div>
-      <div className="absolute right-4 top-4 z-10 flex flex-col items-end gap-2">
-        <a href="#lapor" className="btn"><span className="max-sm:hidden">Aksi & </span>Lapor <span key={sup.length + joined.length + pending.length} className="badge">{sup.length + joined.length + pending.length}</span></a>
+      <div className="absolute right-[68px] top-4 z-10 flex flex-col items-end gap-2">
+        
         <svg viewBox="-9 -6 18 12" aria-hidden className="hidden w-44 rounded-2xl bg-[var(--paper)] md:block">{LAPORAN.map(l => <circle key={l.id} cx={l.grid_x} cy={l.grid_z} r={sel === l.id ? 0.7 : 0.35} fill="#18191B" stroke="#D8F23C" strokeWidth={sel === l.id ? 0.35 : 0} />)}</svg>
       </div>
       <details className="card absolute bottom-24 left-4 z-10 w-[228px] !p-3" open={env.checked && !env.small} key={String(env.small)}>
         <summary className="font-label min-h-11 cursor-pointer content-center">Lapisan peta</summary>
         {([['malam', 'Mode Malam'], ['banjir', 'Titik Banjir'], ['akses', 'Akses Disabilitas'], ['bakti', 'Kerja Bakti']] as const).map(([k, t]) => <button key={k} role="switch" aria-checked={layers[k]} className="row" onClick={() => setLayers(s => ({ ...s, [k]: !s[k] }))}>{t}<span className="track"><span className="knob" /></span></button>)}
       </details>
-      <nav aria-label="Bagian" className="pill-bar absolute bottom-4 left-1/2 z-10 w-max max-w-[calc(100%-1rem)] -translate-x-1/2 overflow-x-auto">{NAV.map(([id, t]) => <a key={id} href={`#${id}`} className="chip">{t}</a>)}</nav>
+      
       {memilih && <div role="status" className="card absolute left-4 right-4 top-[124px] z-30 flex items-center justify-between gap-3 md:left-1/2 md:right-auto md:top-20 md:-translate-x-1/2"><span className="font-label">Ketuk lokasi di peta</span><button className="btn" onClick={() => setMemilih(false)}>Batal</button></div>}
       {selected && <aside className="card absolute bottom-24 left-4 right-4 z-20 md:left-auto md:w-[268px]" aria-live="polite">
         <button className="absolute right-1 top-1 grid size-11 place-items-center" aria-label="Tutup detail" onClick={() => setSel(undefined)}><X size={18} /></button>
@@ -115,8 +163,8 @@ export default function KawalApp() {
       </aside>}
     </section>
 
-    <main className="mx-auto max-w-5xl space-y-20 px-4 py-16">
-      <section id="laporan"><h2 className="title reveal">Laporan warga</h2>
+    <main className={`mx-auto max-w-5xl px-4 pb-32 pt-20 ${hal === 'peta' ? 'hidden' : ''}`}>
+      <section id="laporan" className={hal === 'laporan' ? 'halaman-masuk' : 'hidden'}><h2 className="title">Laporan warga</h2>
         <div className="grid gap-3 md:grid-cols-4">
           <label>Cari lokasi<input className="input" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} /></label>
           {([['kategori', 'Kategori', KATEGORI.map(k => [k, k])], ['status', 'Status', ['menunggu', 'diproses', 'selesai'].map(s => [s, s])], ['sila', 'Sila', SILA.map((s, i) => [String(i + 1), `${i + 1}. ${s}`])]] as [keyof typeof f, string, string[][]][]).map(([k, t, o]) => <label key={k}>{t}<select className="input" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })}><option value="">Semua</option>{o.map(([v, x]) => <option key={v} value={v}>{x}</option>)}</select></label>)}
@@ -129,17 +177,17 @@ export default function KawalApp() {
         {!list.length && <p className="py-6">Tidak ada laporan yang cocok. Kurangi filter atau ubah kata pencarian.</p>}
       </section>
 
-      <section id="bakti"><h2 className="title reveal">Agenda kerja bakti</h2>
+      <section id="bakti" className={hal === 'bakti' ? 'halaman-masuk' : 'hidden'}><h2 className="title">Agenda kerja bakti</h2>
         <p className="mb-4">Gabung ke jadwal yang ada, atau usulkan kerja bakti baru lewat tombol di kartu laporan.</p>
-        <div className="grid gap-4 md:grid-cols-2">{JADWAL.map(j => { const n = j.terisi_awal; return <article key={j.id} className="card reveal"><h3 className="font-display text-2xl">{j.judul}</h3><p>{new Date(j.tanggal).toLocaleDateString('id-ID', { dateStyle: 'full' })}</p><p>Alat: {j.alat}</p><div className="meter" role="img" aria-label={n + ' dari ' + j.kuota + ' relawan'}>{Array.from({ length: j.kuota }, (_, i) => <i key={i} className={i < n ? 'isi' : ''} />)}</div><p className="mb-2">{n} dari {j.kuota} relawan</p>
+        <div className="grid gap-4 md:grid-cols-2">{JADWAL.map(j => { const n = j.terisi_awal; return <article key={j.id} className="card"><h3 className="font-display text-2xl">{j.judul}</h3><p>{new Date(j.tanggal).toLocaleDateString('id-ID', { dateStyle: 'full' })}</p><p>Alat: {j.alat}</p><div className="meter" role="img" aria-label={n + ' dari ' + j.kuota + ' relawan'}>{Array.from({ length: j.kuota }, (_, i) => <i key={i} className={i < n ? 'isi' : ''} />)}</div><p className="mb-2">{n} dari {j.kuota} relawan</p>
           <button className="btn" disabled={n >= j.kuota || joined.includes(j.id)} onClick={() => { setJob(j); dlg.current?.showModal(); }}><Users size={18} aria-hidden />{joined.includes(j.id) ? 'Sudah terdaftar' : n >= j.kuota ? 'Kuota penuh' : 'Gabung relawan'}</button></article>; })}</div>
         <dialog ref={dlg} className="card m-auto w-[min(92vw,26rem)]" aria-label="Gabung relawan">
           <h3 className="font-display text-2xl">{job?.judul}</h3>
           <Form key={job?.id} fields={[['nama', 'Nama'], ['hp', 'Nomor HP']]} submit="Gabung relawan" onValid={async d => {
     if (!job) return;
     const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'relawan', jadwal_id: job.id, nama: d.nama, hp: d.hp }) }).catch(() => null);
-    if (r?.ok) { setJoined(s => [...new Set([...s, job.id])]); muat(); dlg.current?.close(); }
-    else alert((await r?.json().catch(() => null))?.error ?? 'Gagal mendaftar, coba lagi.');
+    if (r?.ok) { setJoined(s => [...new Set([...s, job.id])]); muat(); dlg.current?.close(); pesan('Pendaftaran relawan berhasil: ' + job.judul, true); }
+    else { dlg.current?.close(); pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mendaftar, coba lagi.'); }
   }} />
           <button className="chip mt-2" onClick={() => dlg.current?.close()}>Batal</button>
         </dialog>
@@ -151,13 +199,13 @@ export default function KawalApp() {
         <Form key={usul?.id} fields={[['tanggal', 'Tanggal usulan'], ['alat', 'Alat atau bahan yang dibutuhkan'], ['kuota', 'Jumlah relawan dibutuhkan'], ['nama', 'Nama pengusul']]} submit="Kirim usulan" onValid={async d => {
           if (!usul) return;
           const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'usul_bakti', laporan_id: usul.id, tanggal: d.tanggal, alat: d.alat, kuota: d.kuota, nama: d.nama }) }).catch(() => null);
-          if (r?.ok) { dlgUsul.current?.close(); alert('Usulan terkirim. Tayang di agenda setelah diverifikasi pengurus.'); }
-          else alert((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim usulan, coba lagi.');
+          if (r?.ok) { dlgUsul.current?.close(); pesan('Usulan terkirim. Tayang di agenda setelah diverifikasi pengurus.', true); }
+          else { dlgUsul.current?.close(); pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim usulan, coba lagi.'); }
         }} />
         <button className="chip mt-2" onClick={() => dlgUsul.current?.close()}>Batal</button>
       </dialog>
-      <section id="progres"><h2 className="title reveal">Progres penanganan</h2>
-        <div className="ubin">{['menunggu', 'diproses', 'selesai'].map(st => <button key={st} className={st} onClick={() => { setF({ q: '', kategori: '', sila: '', status: st }); document.getElementById('laporan')?.scrollIntoView(); }}><b>{LAPORAN.filter(l => l.status === st).length}</b>Lihat yang {st}</button>)}</div>
+      <section id="progres" className={hal === 'progres' ? 'halaman-masuk' : 'hidden'}><h2 className="title">Progres penanganan</h2>
+        <div className="ubin">{['menunggu', 'diproses', 'selesai'].map(st => <button key={st} className={st} onClick={() => { setF({ q: '', kategori: '', sila: '', status: st }); buka('laporan'); }}><b>{LAPORAN.filter(l => l.status === st).length}</b>Lihat yang {st}</button>)}</div>
         <div className="h-72"><ResponsiveContainer><BarChart data={chart}>
           <defs><pattern id="garis" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#D8F23C" /><rect width="2" height="6" fill="#18191B" /></pattern></defs>
           <CartesianGrid vertical={false} /><XAxis dataKey="nama" /><YAxis allowDecimals={false} width={28} /><Tooltip /><Legend />
@@ -166,7 +214,7 @@ export default function KawalApp() {
         <ol className="linimasa">{AUDIT.map(a => <li key={a.id} className={a.status}><time className="font-label">{a.created_at}</time><p>{LAPORAN.find(l => l.id === a.laporan_id)?.judul}: {a.catatan} ({a.aktor})</p></li>)}</ol>
       </section>
 
-      <section id="lapor"><h2 className="title reveal">Lapor masalah</h2>
+      <section id="lapor" className={hal === 'lapor' ? 'halaman-masuk' : 'hidden'}><h2 className="title">Lapor masalah</h2>
         <p className="mb-3">Laporan tayang setelah diverifikasi pengurus.</p>
         <div className="card mb-4 max-w-md">
           <p className="font-label mb-2">Pilih lokasi</p>
@@ -175,12 +223,12 @@ export default function KawalApp() {
             {titik && <g><circle cx={titik.x} cy={titik.z} r="0.9" fill="#D8F23C" stroke="#18191B" strokeWidth="0.15" /><circle cx={titik.x} cy={titik.z} r="0.25" fill="#18191B" /></g>}
           </svg>
           <p className="my-2">{titik ? 'Titik: X ' + titik.x + ', Z ' + titik.z : 'Belum ada titik. Ketuk denah di atas.'}</p>
-          <button type="button" className="btn" onClick={() => { setMemilih(true); document.getElementById('peta')?.scrollIntoView({ behavior: 'smooth' }); }}>Pilih langsung di peta 3D</button>
+          <button type="button" className="btn" onClick={() => { setMemilih(true); buka('peta'); }}>Pilih langsung di peta 3D</button>
         </div>
         <Form nilai={titik ? { x: String(titik.x), z: String(titik.z) } : undefined} onUbah={(k, v) => { if (k === 'x' || k === 'z') setTitik(t => ({ x: t?.x ?? 0, z: t?.z ?? 0, [k]: jepit(Number(v) || 0) })); }} fields={[['judul', 'Judul masalah'], ['lokasi', 'Lokasi'], ['ringkasan', 'Ringkasan'], ['kategori', 'Kategori'], ['sila', 'Sila'], ['urgensi', 'Urgensi'], ['nama', 'Nama pelapor'], ['x', 'Koordinat X (-6 sampai 6)'], ['z', 'Koordinat Z (-6 sampai 6)']]} submit="Kirim laporan" onValid={async d => {
     const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'lapor', judul: d.judul, lokasi: d.lokasi, ringkasan: d.ringkasan, nama: d.nama, kategori: d.kategori, sila: d.sila, urgensi: d.urgensi, grid_x: d.x, grid_z: d.z, idempotency_key: crypto.randomUUID() }) }).catch(() => null);
-    if (r?.ok) { setPending(p => [...p, d.judul + ' (oleh ' + mask(d.nama) + ')']); setTitik(undefined); }
-    else alert((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim, coba lagi.');
+    if (r?.ok) { setPending(p => [...p, d.judul + ' (oleh ' + mask(d.nama) + ')']); setTitik(undefined); pesan('Laporan terkirim: ' + d.judul + '. Menunggu verifikasi pengurus.', true); }
+    else pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim, coba lagi.');
   }} />
         <ul aria-live="polite">{pending.map((p, i) => <li key={i} className="py-2">Menunggu verifikasi: {p}</li>)}</ul>
       </section>
@@ -194,10 +242,12 @@ function Form({ fields, submit, onValid, nilai, onUbah }: { fields: [string, str
   const nx = nilai?.x, nz = nilai?.z;
   useEffect(() => { const f = ref.current; if (!f) return; ([['x', nx], ['z', nz]] as const).forEach(([k, v]) => { const el = f.elements.namedItem(k); if (v !== undefined && el instanceof HTMLInputElement && document.activeElement !== el) el.value = v; }); }, [nx, nz]);
   const [err, setErr] = useState<Record<string, string>>({});
+  const [sibuk, setSibuk] = useState(false);
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const d = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    if (d.website || sibuk) return;
     const bad: Record<string, string> = {};
     fields.forEach(([k, t]) => {
       const v = (d[k] ?? '').trim();
@@ -208,10 +258,11 @@ function Form({ fields, submit, onValid, nilai, onUbah }: { fields: [string, str
       else if (k === 'kuota' && !(Number(v) >= 3 && Number(v) <= 100)) bad[k] = 'Isi angka 3 sampai 100.';
     });
     setErr(bad);
-    if (!Object.keys(bad).length) { onValid(d); form.reset(); }
+    if (!Object.keys(bad).length) { setSibuk(true); Promise.resolve(onValid(d)).finally(() => setSibuk(false)); form.reset(); }
   };
   return <form ref={ref} noValidate onSubmit={send} className="grid max-w-md gap-3">
+    <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px]" />
     {fields.map(([k, t]) => <label key={k}>{t}{OPSI[k] ? <select name={k} defaultValue="" className="input" aria-invalid={!!err[k]}><option value="" disabled>Pilih</option>{OPSI[k].map(o => <option key={o}>{o}</option>)}</select> : <input name={k} type={k === 'tanggal' ? 'date' : k === 'kuota' ? 'number' : undefined} maxLength={100} className="input" aria-invalid={!!err[k]} onChange={e => onUbah?.(k, e.target.value)} />}{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</label>)}
-    <button className="btn justify-center">{submit}</button>
+    <button className="btn justify-center" disabled={sibuk}>{sibuk ? 'Mengirim...' : submit}</button>
   </form>;
 }
