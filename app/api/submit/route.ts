@@ -11,6 +11,7 @@ const skema = z.discriminatedUnion('aksi', [
     sila: z.coerce.number().int().min(1).max(5), grid_x: z.coerce.number().min(-6).max(6), grid_z: z.coerce.number().min(-6).max(6),
     urgensi: z.enum(['rendah', 'sedang', 'mendesak']).default('sedang'), idempotency_key: z.string().uuid().optional() }),
   z.object({ aksi: z.literal('dukungan'), laporan_id: id }),
+  z.object({ aksi: z.literal('usul_bakti'), laporan_id: id, tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), alat: teks(200), kuota: z.coerce.number().int().min(3).max(100), nama: teks(60) }),
   z.object({ aksi: z.literal('relawan'), jadwal_id: id, nama: teks(60), hp: z.string().regex(/^(\+62|0)\d{8,13}$/, 'Nomor HP tidak valid') }),
 ]);
 // Per instance serverless: rem dasar, bukan jaminan global
@@ -31,6 +32,7 @@ export function POST(req: Request) {
     const d = p.data;
     const hasil = d.aksi === 'lapor' ? await repo.lapor(d)
       : d.aksi === 'dukungan' ? await repo.dukung(d.laporan_id, ip)
+      : d.aksi === 'usul_bakti' ? await repo.usulBakti(d)
       : await repo.daftarRelawan(d.jadwal_id, d.nama, d.hp);
     revalidateTag('kawal-data', { expire: 0 });
     return Response.json({ ok: true, ...hasil }, { status: d.aksi === 'lapor' ? 201 : 200 });

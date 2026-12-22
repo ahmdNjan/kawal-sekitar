@@ -72,3 +72,5 @@ main .h-72 { padding:12px 8px 0 0; }
 main .linimasa li { padding:12px 14px; border-left-width:14px; }
 #lapor { background:var(--butter); border:var(--b); box-shadow:var(--s); border-radius:8px; padding:20px; }
 #lapor .title, #lapor .btn { background:#fff; }
+
+@media (max-width:767px) { .pin-tag { display:none; } .pin[aria-pressed=true] .pin-tag { display:block; } .pill-bar { gap:2px; } .pill-bar .chip { padding:0 8px; font-size:13px; } }

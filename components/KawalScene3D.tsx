@@ -9,7 +9,7 @@ import { SILA } from '@/data/mock';
 import { Suspense, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 
-export interface SceneProps { items: Laporan[]; layers: Layers; view: View; selected?: Laporan; onSelect: (id: string) => void; scroll: MutableRefObject<number>; reduced: boolean; small: boolean; onReady: () => void; onFail: () => void; aktif?: boolean; onLost?: () => void }
+export interface SceneProps { onPick?: (x: number, z: number) => void; titik?: { x: number; z: number }; items: Laporan[]; layers: Layers; view: View; selected?: Laporan; onSelect: (id: string) => void; scroll: MutableRefObject<number>; reduced: boolean; small: boolean; onReady: () => void; onFail: () => void; aktif?: boolean; onLost?: () => void }
 
 const BLOK = Array.from({ length: 64 }, (_, i) => ({ x: (i % 8) * 1.5 - 5.25, z: Math.floor(i / 8) * 1.5 - 5.25, h: 0.4 + ((i * 37) % 11) / 8 })).filter((_, i) => i % 9 !== 4);
 
@@ -27,7 +27,7 @@ function Blok({ malam }: { malam: boolean }) {
 }
 
 type Tinggi = (x: number, z: number) => number;
-function Model({ onSiap }: { onSiap: (t: Tinggi) => void }) {
+function Model({ onSiap, onPick }: { onSiap: (t: Tinggi) => void; onPick?: (x: number, z: number) => void }) {
   const ref = useRef<THREE.Group>(null);
   pakaiEfek(() => {
     const g = ref.current; if (!g) return;
@@ -42,7 +42,7 @@ function Model({ onSiap }: { onSiap: (t: Tinggi) => void }) {
                   const s = 12 / Math.max(size.x, size.z);
                       return { s, pos: [-c.x * s, -box.min.y * s, -c.z * s] as [number, number, number] };
                         }, [scene]);
-                          return <group ref={ref} scale={s} position={pos} onClick={e => { e.stopPropagation(); if (location.search.includes('koordinat') && e.delta < 5) alert('grid_x: ' + e.point.x.toFixed(1) + ', grid_z: ' + e.point.z.toFixed(1)); }}><primitive object={scene} /></group>;
+                          return <group ref={ref} scale={s} position={pos} onClick={e => { e.stopPropagation(); if (e.delta < 5) onPick?.(e.point.x, e.point.z); }}><primitive object={scene} /></group>;
                           }
 
 function Rig({ selected, view, scroll, reduced }: Pick<SceneProps, 'selected' | 'view' | 'scroll' | 'reduced'>) {
@@ -64,13 +64,13 @@ export default function KawalScene3D(p: SceneProps) {
   pakaiEfek(() => { hidup.current = true; return () => { hidup.current = false; }; }, []);
   const [t, setT] = pakaiState<{ y: Tinggi }>({ y: () => 0 });
   const [siap] = pakaiState(() => (y: Tinggi) => setT({ y }));
-  return <Canvas frameloop={p.aktif === false ? 'never' : 'always'} dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 55 : 40 }}
+  return <Canvas frameloop={p.aktif === false ? 'never' : 'always'} dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 68 : 40 }}
     onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (hidup.current) p.onLost?.(); }); p.onReady(); }}>
     <color attach="background" args={[l.malam ? '#18191B' : '#E8E5DB']} />
     <hemisphereLight args={['#ffffff', '#8a8778', l.malam ? 0.35 : 1.3]} />
     <directionalLight position={[6, 12, 4]} intensity={l.malam ? 0.3 : 1.6} castShadow={!p.small} />
     <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[13, 13]} /><meshStandardMaterial color={l.malam ? '#26282d' : '#cfcbbd'} /></mesh>
-    <Suspense fallback={<Blok malam={l.malam} />}><Model onSiap={siap} /></Suspense>
+    <Suspense fallback={<Blok malam={l.malam} />}><Model onSiap={siap} onPick={p.onPick} /></Suspense>
     {l.malam && [-3, 0, 3].map(x => <group key={x} position={[x, t.y(x, x / 2) + 1.8, x / 2]}><mesh><sphereGeometry args={[0.12]} /><meshBasicMaterial color="#D8F23C" /></mesh><pointLight color="#D8F23C" intensity={5} distance={5} /></group>)}
     {l.banjir && p.items.filter(i => i.kategori === 'Banjir/Drainase').map(i => <mesh key={i.id} position={[i.grid_x, t.y(i.grid_x, i.grid_z) + 0.08, i.grid_z]} rotation-x={-Math.PI / 2}><circleGeometry args={[1.6, 32]} /><meshStandardMaterial color="#3b7fa6" transparent opacity={0.65} /></mesh>)}
     {l.akses && p.items.filter(i => i.kategori === 'Akses Disabilitas').map(i => <mesh key={i.id} position={[i.grid_x, t.y(i.grid_x, i.grid_z + 0.8) + 0.15, i.grid_z + 0.8]} rotation-x={0.3}><boxGeometry args={[1.4, 0.12, 1]} /><meshStandardMaterial color="#2f6f4e" /></mesh>)}
@@ -85,6 +85,7 @@ export default function KawalScene3D(p: SceneProps) {
         </button>
       </Html>;
     })}
+    {p.titik && <mesh position={[p.titik.x, t.y(p.titik.x, p.titik.z) + 0.7, p.titik.z]} rotation-x={Math.PI}><coneGeometry args={[0.4, 1.4, 4]} /><meshBasicMaterial color="#D8F23C" /></mesh>}
     <Rig selected={p.selected} view={p.view} scroll={p.scroll} reduced={p.reduced} />
   </Canvas>;
 }

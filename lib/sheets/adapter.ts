@@ -13,6 +13,7 @@ export interface KawalRepository {
   lapor(d: Lapor): Promise<{ id: string }>;
   dukung(laporanId: string, ip: string): Promise<{ duplikat: boolean }>;
   daftarRelawan(jadwalId: string, nama: string, hp: string): Promise<{ duplikat: boolean }>;
+  usulBakti(d: { laporan_id: string; tanggal: string; alat: string; kuota: number; nama: string }): Promise<{ id: string }>;
   catatProgres(secret: string, laporanId: string, status: string, catatan: string, alat: string): Promise<void>;
   ping(): Promise<void>;
 }
@@ -85,6 +86,16 @@ export const repo: KawalRepository = {
     const after = (await read(['relawan_log'])).relawan_log;
     if (urutanRelawan(after, jadwalId, key) >= Number(j.kuota)) throw new AppError(409, 'Kuota penuh');
     return { duplikat: false };
+  },
+  async usulBakti(d) {
+    const db = await read(['laporan_masalah', 'jadwal_kerja_bakti']);
+    const lap = approved(db.laporan_masalah).find(r => r.id === d.laporan_id);
+    if (!lap) throw new AppError(404, 'Laporan tidak ditemukan');
+    if (db.jadwal_kerja_bakti.filter(r => r.laporan_id === d.laporan_id && r.status_moderasi === 'pending').length >= 3) throw new AppError(409, 'Sudah ada usulan yang menunggu verifikasi');
+    const id = 'J-' + randomUUID().slice(0, 8), t = now();
+    await append('jadwal_kerja_bakti', [id, d.laporan_id, 'Usulan: ' + lap.judul, d.tanggal, d.alat, d.kuota, 'buka', 'pending']);
+    await append('audit_progres_log', [randomUUID(), d.laporan_id, String(lap.status_penanganan), 'Warga mengusulkan kerja bakti (' + maskNama(d.nama) + ')', '-', 'Warga', t, d.laporan_id + ':usul:' + id]);
+    return { id };
   },
   async catatProgres(secret, laporanId, status, catatan, alat) {
     if (!timingSafeEqual(Buffer.from(sha(secret)), Buffer.from(sha(env('ADMIN_SECRET'))))) throw new AppError(401, 'Tidak diizinkan');
