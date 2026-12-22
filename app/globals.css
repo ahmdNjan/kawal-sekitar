@@ -104,3 +104,168 @@ dialog[open] { animation:halaman .3s var(--ease); }
   #laporan > .filter-panel { grid-column:1; grid-row:2/5; }
   #laporan > :not(h2):not(.filter-panel) { grid-column:2; }
 }
+
+/* tema */
+.tema-opsi{display:grid;gap:2px;width:100%;min-height:52px;padding:8px 10px;text-align:left;border-top:1px solid var(--line)}
+.tema-opsi span{font-size:13px;opacity:.75}
+.tema-opsi[aria-checked=true]{background:var(--cocoa);color:var(--cream)}
+[data-tema=minimal]{--paper:#FAFAF8;--cream:#FFFFFF;--cream-card:#FFFFFF;--cocoa:#111111;--butter:#E4572E;--ink:#111111;--line:#E4E4DF;--b:1px solid #E4E4DF;--s:none}
+[data-tema=minimal] body{background:#FAFAF8;color:#111111;font-family:Inter,system-ui,sans-serif}
+[data-tema=minimal] .font-display{font-family:Inter,system-ui,sans-serif;font-weight:300;font-stretch:100%;text-transform:none;letter-spacing:-.04em}
+[data-tema=minimal] main .title{display:block;background:none;border:0;box-shadow:none;rotate:0deg;padding:0;color:#111111;font:300 3.5rem/1 Inter,system-ui,sans-serif;font-stretch:100%;text-transform:none;letter-spacing:-.04em}
+[data-tema=minimal] .hud-text{background:var(--cream-card);padding:12px;border-radius:0}
+[data-tema=minimal] .hud-text,[data-tema=minimal] .hud-text p{color:#111111}
+[data-tema=minimal] .card,[data-tema=minimal] main .kartu,[data-tema=minimal] .filter-panel,[data-tema=minimal] main .linimasa li,[data-tema=minimal] main .h-72,[data-tema=minimal] #lapor,[data-tema=minimal] #bakti article{background:#FFFFFF;color:#111111;border:var(--b);border-radius:0;box-shadow:var(--s)}
+[data-tema=minimal] main .btn,[data-tema=minimal] main .chip,[data-tema=minimal] .ubin button{box-shadow:none;border-radius:0}
+[data-tema=minimal] main .btn{background:#111111;color:#FFFFFF}
+[data-tema=minimal] .ubin button,[data-tema=minimal] .kartu-kepala{color:#111}
+[data-tema=minimal] .input{background:#FFFFFF;color:#111111;border-radius:0}
+[data-tema=minimal] nav[aria-label=Halaman]{border:1px solid #E4E4DF;box-shadow:none;border-radius:0;}
+[data-tema=minimal] nav[aria-label=Halaman] .chip,[data-tema=minimal] nav[aria-label=Halaman] span.absolute{border-radius:0}
+[data-tema=minimal] button[aria-label^=Notifikasi],[data-tema=minimal] button[aria-label="Ganti desain"]{background:#FFFFFF;color:#111111;border:1px solid #E4E4DF;box-shadow:none;border-radius:0}
+
+@media (min-width:768px){[data-tema=minimal] nav[aria-label=Halaman]{top:14px;bottom:auto;border:0;background:transparent} [data-tema=minimal] main{max-width:40rem;padding-top:7rem}[data-tema=minimal] .kartu-grid{grid-template-columns:1fr}[data-tema=minimal] #bakti>div.grid{grid-template-columns:1fr}[data-tema=minimal] .ubin{grid-template-columns:1fr}[data-tema=minimal] .kartu{border:0;border-bottom:1px solid #111}[data-tema=minimal] #laporan:not(.hidden){grid-template-columns:1fr}[data-tema=minimal] #laporan>.filter-panel{grid-row:auto;grid-column:1;position:static}[data-tema=minimal] #laporan>:not(h2):not(.filter-panel){grid-column:1}}
+[data-tema=bento]{--paper:#EEF0F6;--cream:#FFFFFF;--cream-card:#FFFFFF;--cocoa:#1B1F3B;--butter:#6C5CE7;--ink:#1B1F3B;--line:#D9DCEB;--b:1px solid #D9DCEB;--s:0 8px 24px rgba(27,31,59,.08)}
+[data-tema=bento] body{background:#EEF0F6;color:#1B1F3B;font-family:Inter,system-ui,sans-serif}
+[data-tema=bento] .font-display{font-family:Inter,system-ui,sans-serif;font-weight:800;font-stretch:100%;text-transform:none;letter-spacing:-.03em}
+[data-tema=bento] main .title{display:block;background:none;border:0;box-shadow:none;rotate:0deg;padding:0;color:#1B1F3B;font:800 2.75rem/1 Inter,system-ui,sans-serif;font-stretch:100%;text-transform:none;letter-spacing:-.03em}
+[data-tema=bento] .hud-text{background:var(--cream-card);padding:12px;border-radius:28px}
+[data-tema=bento] .hud-text,[data-tema=bento] .hud-text p{color:#1B1F3B}
+[data-tema=bento] .card,[data-tema=bento] main .kartu,[data-tema=bento] .filter-panel,[data-tema=bento] main .linimasa li,[data-tema=bento] main .h-72,[data-tema=bento] #lapor,[data-tema=bento] #bakti article{background:#FFFFFF;color:#1B1F3B;border:var(--b);border-radius:28px;box-shadow:var(--s)}
+[data-tema=bento] main .btn,[data-tema=bento] main .chip,[data-tema=bento] .ubin button{box-shadow:none;border-radius:16px}
+[data-tema=bento] main .btn{background:#1B1F3B;color:#FFFFFF}
+[data-tema=bento] .ubin button,[data-tema=bento] .kartu-kepala{color:#111}
+[data-tema=bento] .input{background:#FFFFFF;color:#1B1F3B;border-radius:16px}
+[data-tema=bento] nav[aria-label=Halaman]{border:1px solid #D9DCEB;box-shadow:none;border-radius:24px;}
+[data-tema=bento] nav[aria-label=Halaman] .chip,[data-tema=bento] nav[aria-label=Halaman] span.absolute{border-radius:24px}
+[data-tema=bento] button[aria-label^=Notifikasi],[data-tema=bento] button[aria-label="Ganti desain"]{background:#FFFFFF;color:#1B1F3B;border:1px solid #D9DCEB;box-shadow:none;border-radius:24px}
+
+@media (min-width:768px){[data-tema=bento] nav[aria-label=Halaman]{left:16px;right:auto;top:50%;bottom:auto;translate:0 -50%;flex-direction:column} [data-tema=bento] .kartu-grid{grid-template-columns:repeat(4,1fr);grid-auto-flow:dense}[data-tema=bento] .kartu:nth-child(1){grid-column:span 2;grid-row:span 2;background:#E8E4FF}[data-tema=bento] .kartu:nth-child(4n+3){grid-column:span 2;background:#DDF7EC}[data-tema=bento] .kartu:nth-child(5n+2){background:#FFE9DC}[data-tema=bento] #bakti>div.grid{grid-template-columns:2fr 1fr}[data-tema=bento] .ubin{grid-template-columns:2fr 1fr 1fr}[data-tema=bento] #laporan:not(.hidden){grid-template-columns:1fr 17rem}[data-tema=bento] #laporan>.filter-panel{grid-column:2}[data-tema=bento] #laporan>:not(h2):not(.filter-panel){grid-column:1}}
+[data-tema=neumorph]{--paper:#E0E5EC;--cream:#E0E5EC;--cream-card:#E0E5EC;--cocoa:#3D4468;--butter:#6D5DFC;--ink:#4A5073;--line:rgba(163,177,198,.5);--b:none;--s:9px 9px 16px #A3B1C6,-9px -9px 16px #fff}
+[data-tema=neumorph] body{background:#E0E5EC;color:#4A5073;font-family:Inter,system-ui,sans-serif}
+[data-tema=neumorph] .font-display{font-family:Inter,system-ui,sans-serif;font-weight:700;font-stretch:100%;text-transform:none;letter-spacing:-.02em}
+[data-tema=neumorph] main .title{display:block;background:none;border:0;box-shadow:none;rotate:0deg;padding:0;color:#4A5073;font:700 2.5rem/1 Inter,system-ui,sans-serif;font-stretch:100%;text-transform:none;letter-spacing:-.02em}
+[data-tema=neumorph] .hud-text{background:var(--cream-card);padding:12px;border-radius:24px}
+[data-tema=neumorph] .hud-text,[data-tema=neumorph] .hud-text p{color:#4A5073}
+[data-tema=neumorph] .card,[data-tema=neumorph] main .kartu,[data-tema=neumorph] .filter-panel,[data-tema=neumorph] main .linimasa li,[data-tema=neumorph] main .h-72,[data-tema=neumorph] #lapor,[data-tema=neumorph] #bakti article{background:#E0E5EC;color:#4A5073;border:var(--b);border-radius:24px;box-shadow:var(--s)}
+[data-tema=neumorph] main .btn,[data-tema=neumorph] main .chip,[data-tema=neumorph] .ubin button{box-shadow:6px 6px 12px #A3B1C6,-6px -6px 12px #fff;border-radius:99px}
+[data-tema=neumorph] main .btn{background:#E0E5EC;color:#3D4468}
+[data-tema=neumorph] .ubin button,[data-tema=neumorph] .kartu-kepala{color:#111}
+[data-tema=neumorph] .input{background:#E0E5EC;color:#4A5073;border-radius:16px}
+[data-tema=neumorph] nav[aria-label=Halaman]{border:none;box-shadow:6px 6px 12px #A3B1C6,-6px -6px 12px #fff;border-radius:9999px;}
+[data-tema=neumorph] nav[aria-label=Halaman] .chip,[data-tema=neumorph] nav[aria-label=Halaman] span.absolute{border-radius:9999px}
+[data-tema=neumorph] button[aria-label^=Notifikasi],[data-tema=neumorph] button[aria-label="Ganti desain"]{background:#E0E5EC;color:#4A5073;border:none;box-shadow:6px 6px 12px #A3B1C6,-6px -6px 12px #fff;border-radius:9999px}
+[data-tema=neumorph] .input{border:0;box-shadow:inset 4px 4px 8px #A3B1C6,inset -4px -4px 8px #fff}[data-tema=neumorph] .btn:active{box-shadow:inset 4px 4px 8px #A3B1C6,inset -4px -4px 8px #fff}
+@media (min-width:768px){[data-tema=neumorph] nav[aria-label=Halaman]{left:auto;right:16px;bottom:16px;translate:none} [data-tema=neumorph] main{max-width:60rem}[data-tema=neumorph] .kartu-grid{grid-template-columns:repeat(2,1fr);gap:36px}[data-tema=neumorph] .ubin{gap:28px}}
+[data-tema=clay]{--paper:#FFF1E6;--cream:#FFFFFF;--cream-card:#FFFFFF;--cocoa:#4B3F72;--butter:#9BE8D0;--ink:#4B3F72;--line:rgba(75,63,114,.15);--b:none;--s:inset -6px -6px 12px rgba(120,90,160,.15),inset 6px 6px 12px rgba(255,255,255,.9),10px 14px 24px rgba(120,90,160,.25)}
+[data-tema=clay] body{background:#FFF1E6;color:#4B3F72;font-family:Fredoka,system-ui,sans-serif}
+[data-tema=clay] .font-display{font-family:Fredoka,system-ui,sans-serif;font-weight:700;font-stretch:100%;text-transform:none;letter-spacing:0}
+[data-tema=clay] main .title{display:block;background:none;border:0;box-shadow:none;rotate:0deg;padding:0;color:#4B3F72;font:700 3rem/1 Fredoka,system-ui,sans-serif;font-stretch:100%;text-transform:none;letter-spacing:0}
+[data-tema=clay] .hud-text{background:var(--cream-card);padding:12px;border-radius:32px}
+[data-tema=clay] .hud-text,[data-tema=clay] .hud-text p{color:#4B3F72}
+[data-tema=clay] .card,[data-tema=clay] main .kartu,[data-tema=clay] .filter-panel,[data-tema=clay] main .linimasa li,[data-tema=clay] main .h-72,[data-tema=clay] #lapor,[data-tema=clay] #bakti article{background:#FFFFFF;color:#4B3F72;border:var(--b);border-radius:32px;box-shadow:var(--s)}
+[data-tema=clay] main .btn,[data-tema=clay] main .chip,[data-tema=clay] .ubin button{box-shadow:4px 6px 12px rgba(120,90,160,.3),inset 2px 2px 6px rgba(255,255,255,.8);border-radius:99px}
+[data-tema=clay] main .btn{background:#FFB4A2;color:#4B3F72}
+[data-tema=clay] .ubin button,[data-tema=clay] .kartu-kepala{color:#111}
+[data-tema=clay] .input{background:#FFFFFF;color:#4B3F72;border-radius:16px}
+[data-tema=clay] nav[aria-label=Halaman]{border:none;box-shadow:4px 6px 12px rgba(120,90,160,.3),inset 2px 2px 6px rgba(255,255,255,.8);border-radius:9999px;}
+[data-tema=clay] nav[aria-label=Halaman] .chip,[data-tema=clay] nav[aria-label=Halaman] span.absolute{border-radius:9999px}
+[data-tema=clay] button[aria-label^=Notifikasi],[data-tema=clay] button[aria-label="Ganti desain"]{background:#FFFFFF;color:#4B3F72;border:none;box-shadow:4px 6px 12px rgba(120,90,160,.3),inset 2px 2px 6px rgba(255,255,255,.8);border-radius:9999px}
+
+@media (min-width:768px){[data-tema=clay] nav[aria-label=Halaman]{left:16px;right:auto;bottom:16px;translate:none} [data-tema=clay] main{max-width:64rem}[data-tema=clay] .kartu-grid{grid-template-columns:repeat(2,1fr);gap:28px}[data-tema=clay] .kartu:nth-child(3n+1){background:#E8F7FF}[data-tema=clay] .kartu:nth-child(3n+2){background:#FFEFF4}[data-tema=clay] .kartu:nth-child(3n){background:#F1FFE9}[data-tema=clay] #bakti>div.grid{grid-template-columns:1fr}[data-tema=clay] #laporan:not(.hidden){grid-template-columns:1fr}[data-tema=clay] #laporan>.filter-panel{grid-row:auto;grid-column:1;position:static}[data-tema=clay] #laporan>:not(h2):not(.filter-panel){grid-column:1}}
+[data-tema=skeuo]{--paper:#5B3A21;--cream:#F3E6CC;--cream-card:#F3E6CC;--cocoa:#2B1A0E;--butter:#C9A227;--ink:#F3E6CC;--line:#8A6A3F;--b:2px solid #3B2412;--s:0 6px 0 #3B2412,0 14px 18px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.55)}
+[data-tema=skeuo] body{background:repeating-linear-gradient(90deg,#5B3A21 0 6px,#6B4528 6px 7px,#5B3A21 7px 22px);color:#F3E6CC;font-family:Georgia,serif}
+[data-tema=skeuo] .font-display{font-family:Georgia,serif;font-weight:700;font-stretch:100%;text-transform:none;letter-spacing:0}
+[data-tema=skeuo] main .title{display:block;background:none;border:0;box-shadow:none;rotate:0deg;padding:0;color:#F3E6CC;font:700 2.75rem/1 Georgia,serif;font-stretch:100%;text-transform:none;letter-spacing:0}
+[data-tema=skeuo] .hud-text{background:var(--cream-card);padding:12px;border-radius:10px}
+[data-tema=skeuo] .hud-text,[data-tema=skeuo] .hud-text p{color:#2B1A0E}
+[data-tema=skeuo] .card,[data-tema=skeuo] main .kartu,[data-tema=skeuo] .filter-panel,[data-tema=skeuo] main .linimasa li,[data-tema=skeuo] main .h-72,[data-tema=skeuo] #lapor,[data-tema=skeuo] #bakti article{background:#F3E6CC;color:#2B1A0E;border:var(--b);border-radius:10px;box-shadow:var(--s)}
+[data-tema=skeuo] main .btn,[data-tema=skeuo] main .chip,[data-tema=skeuo] .ubin button{box-shadow:0 4px 0 #6B500F,0 8px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.6);border-radius:10px}
+[data-tema=skeuo] main .btn{background:linear-gradient(#E3C25A,#B8901B);color:#2B1A0E}
+[data-tema=skeuo] .ubin button,[data-tema=skeuo] .kartu-kepala{color:#111}
+[data-tema=skeuo] .input{background:#FFFBF0;color:#2B1A0E;border-radius:10px}
+[data-tema=skeuo] nav[aria-label=Halaman]{border:2px solid #3B2412;box-shadow:0 4px 0 #6B500F,0 8px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.6);border-radius:12px;background:linear-gradient(#7A5232,#5B3A21);border:2px solid #2B1A0E;box-shadow:0 5px 0 #2B1A0E,inset 0 1px 0 rgba(255,255,255,.3)}
+[data-tema=skeuo] nav[aria-label=Halaman] .chip,[data-tema=skeuo] nav[aria-label=Halaman] span.absolute{border-radius:12px}
+[data-tema=skeuo] button[aria-label^=Notifikasi],[data-tema=skeuo] button[aria-label="Ganti desain"]{background:#F3E6CC;color:#2B1A0E;border:2px solid #3B2412;box-shadow:0 4px 0 #6B500F,0 8px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.6);border-radius:12px}
+
+@media (min-width:768px){[data-tema=skeuo] nav[aria-label=Halaman]{} [data-tema=skeuo] .kartu:nth-child(odd){rotate:-.8deg}[data-tema=skeuo] .kartu:nth-child(even){rotate:.8deg}}
+[data-tema=retro]{--paper:#2D1B69;--cream:#C0C0C0;--cream-card:#C0C0C0;--cocoa:#000080;--butter:#01CDFE;--ink:#FFFFFF;--line:#808080;--b:2px outset #dfdfdf;--s:4px 4px 0 #000}
+[data-tema=retro] body{background:linear-gradient(180deg,#2D1B69 0%,#7B2FBE 55%,#FF71CE 100%) fixed;color:#FFFFFF;font-family:VT323,"Courier New",monospace}
+[data-tema=retro] .font-display{font-family:VT323,"Courier New",monospace;font-weight:400;font-stretch:100%;text-transform:uppercase;letter-spacing:.04em}
+[data-tema=retro] main .title{display:block;background:none;border:0;box-shadow:none;rotate:0deg;padding:0;color:#FFFFFF;font:400 3rem/1 VT323,"Courier New",monospace;font-stretch:100%;text-transform:uppercase;letter-spacing:.04em}
+[data-tema=retro] .hud-text{background:var(--cream-card);padding:12px;border-radius:0}
+[data-tema=retro] .hud-text,[data-tema=retro] .hud-text p{color:#000000}
+[data-tema=retro] .card,[data-tema=retro] main .kartu,[data-tema=retro] .filter-panel,[data-tema=retro] main .linimasa li,[data-tema=retro] main .h-72,[data-tema=retro] #lapor,[data-tema=retro] #bakti article{background:#C0C0C0;color:#000000;border:var(--b);border-radius:0;box-shadow:var(--s)}
+[data-tema=retro] main .btn,[data-tema=retro] main .chip,[data-tema=retro] .ubin button{box-shadow:2px 2px 0 #000;border-radius:0}
+[data-tema=retro] main .btn{background:#C0C0C0;color:#000000}
+[data-tema=retro] .ubin button,[data-tema=retro] .kartu-kepala{color:#111}
+[data-tema=retro] .input{background:#C0C0C0;color:#000000;border-radius:0}
+[data-tema=retro] nav[aria-label=Halaman]{border:2px outset #dfdfdf;box-shadow:2px 2px 0 #000;border-radius:0;}
+[data-tema=retro] nav[aria-label=Halaman] .chip,[data-tema=retro] nav[aria-label=Halaman] span.absolute{border-radius:0}
+[data-tema=retro] button[aria-label^=Notifikasi],[data-tema=retro] button[aria-label="Ganti desain"]{background:#C0C0C0;color:#000000;border:2px outset #dfdfdf;box-shadow:2px 2px 0 #000;border-radius:0}
+[data-tema=retro] body{font-size:19px}[data-tema=retro] .kartu-kepala{background:linear-gradient(90deg,#000080,#1084D0);color:#fff}
+@media (min-width:768px){[data-tema=retro] nav[aria-label=Halaman]{left:0;right:0;bottom:0;translate:none;border-radius:0;justify-content:flex-start;padding:4px} [data-tema=retro] .kartu-grid{grid-template-columns:1fr;gap:20px}[data-tema=retro] .kartu{flex-direction:row}[data-tema=retro] .kartu-kepala{flex-direction:column;width:9rem;border-bottom:0}[data-tema=retro] .ubin{grid-template-columns:1fr}}
+[data-tema=editorial]{--paper:#F2EDE4;--cream:#FBF8F1;--cream-card:#FBF8F1;--cocoa:#141414;--butter:#C1121F;--ink:#141414;--line:#141414;--b:1px solid #141414;--s:none}
+[data-tema=editorial] body{background:#F2EDE4;color:#141414;font-family:Georgia,"Times New Roman",serif}
+[data-tema=editorial] .font-display{font-family:"Playfair Display",Georgia,serif;font-weight:900;font-stretch:100%;text-transform:none;letter-spacing:-.02em}
+[data-tema=editorial] main .title{display:block;background:none;border:0;box-shadow:none;rotate:0deg;padding:0;color:#141414;font:900 5.5rem/1 "Playfair Display",Georgia,serif;font-stretch:100%;text-transform:none;letter-spacing:-.02em}
+[data-tema=editorial] .hud-text{background:var(--cream-card);padding:12px;border-radius:0}
+[data-tema=editorial] .hud-text,[data-tema=editorial] .hud-text p{color:#141414}
+[data-tema=editorial] .card,[data-tema=editorial] main .kartu,[data-tema=editorial] .filter-panel,[data-tema=editorial] main .linimasa li,[data-tema=editorial] main .h-72,[data-tema=editorial] #lapor,[data-tema=editorial] #bakti article{background:#FBF8F1;color:#141414;border:var(--b);border-radius:0;box-shadow:var(--s)}
+[data-tema=editorial] main .btn,[data-tema=editorial] main .chip,[data-tema=editorial] .ubin button{box-shadow:none;border-radius:0}
+[data-tema=editorial] main .btn{background:#141414;color:#F2EDE4}
+[data-tema=editorial] .ubin button,[data-tema=editorial] .kartu-kepala{color:#111}
+[data-tema=editorial] .input{background:#FBF8F1;color:#141414;border-radius:0}
+[data-tema=editorial] nav[aria-label=Halaman]{border:1px solid #141414;box-shadow:none;border-radius:0;background:transparent;border:0;border-bottom:3px double #141414;box-shadow:none}
+[data-tema=editorial] nav[aria-label=Halaman] .chip,[data-tema=editorial] nav[aria-label=Halaman] span.absolute{border-radius:0}
+[data-tema=editorial] button[aria-label^=Notifikasi],[data-tema=editorial] button[aria-label="Ganti desain"]{background:#FBF8F1;color:#141414;border:1px solid #141414;box-shadow:none;border-radius:0}
+[data-tema=editorial] main .title{font-style:italic}
+@media (min-width:768px){[data-tema=editorial] nav[aria-label=Halaman]{left:16px;right:auto;top:14px;bottom:auto;translate:none} [data-tema=editorial] main{max-width:72rem}[data-tema=editorial] .kartu-grid{grid-template-columns:repeat(3,1fr);gap:0 28px}[data-tema=editorial] .kartu{border:0;border-top:4px solid #141414;background:transparent;box-shadow:none}[data-tema=editorial] .kartu-kepala{border:0;background:transparent;padding:10px 0;color:#C1121F}[data-tema=editorial] #bakti>div.grid{grid-template-columns:repeat(3,1fr)}[data-tema=editorial] .ubin b{font-size:5rem;font-family:"Playfair Display",serif}[data-tema=editorial] #laporan:not(.hidden){grid-template-columns:1fr}[data-tema=editorial] #laporan>.filter-panel{grid-row:auto;grid-column:1;position:static}[data-tema=editorial] #laporan>:not(h2):not(.filter-panel){grid-column:1}}
+[data-tema=cyber]{--paper:#05060A;--cream:#0B0F1A;--cream-card:#0B0F1A;--cocoa:#00F0FF;--butter:#FF2BD6;--ink:#C7F9FF;--line:rgba(0,240,255,.3);--b:1px solid #00F0FF;--s:0 0 14px rgba(0,240,255,.45),inset 0 0 14px rgba(0,240,255,.08)}
+[data-tema=cyber] body{background:#05060A;color:#C7F9FF;font-family:ui-monospace,Menlo,Consolas,monospace}
+[data-tema=cyber] .font-display{font-family:Orbitron,sans-serif;font-weight:800;font-stretch:100%;text-transform:uppercase;letter-spacing:.08em}
+[data-tema=cyber] main .title{display:block;background:none;border:0;box-shadow:none;rotate:0deg;padding:0;color:#C7F9FF;font:800 2.5rem/1 Orbitron,sans-serif;font-stretch:100%;text-transform:uppercase;letter-spacing:.08em}
+[data-tema=cyber] .hud-text{background:var(--cream-card);padding:12px;border-radius:2px}
+[data-tema=cyber] .hud-text,[data-tema=cyber] .hud-text p{color:#C7F9FF}
+[data-tema=cyber] .card,[data-tema=cyber] main .kartu,[data-tema=cyber] .filter-panel,[data-tema=cyber] main .linimasa li,[data-tema=cyber] main .h-72,[data-tema=cyber] #lapor,[data-tema=cyber] #bakti article{background:#0B0F1A;color:#C7F9FF;border:var(--b);border-radius:2px;box-shadow:var(--s)}
+[data-tema=cyber] main .btn,[data-tema=cyber] main .chip,[data-tema=cyber] .ubin button{box-shadow:0 0 10px rgba(0,240,255,.7);border-radius:2px}
+[data-tema=cyber] main .btn{background:#00F0FF;color:#05060A}
+[data-tema=cyber] .ubin button,[data-tema=cyber] .kartu-kepala{color:#111}
+[data-tema=cyber] .input{background:#0B0F1A;color:#C7F9FF;border-radius:2px}
+[data-tema=cyber] nav[aria-label=Halaman]{border:1px solid #00F0FF;box-shadow:0 0 10px rgba(0,240,255,.7);border-radius:2px;}
+[data-tema=cyber] nav[aria-label=Halaman] .chip,[data-tema=cyber] nav[aria-label=Halaman] span.absolute{border-radius:2px}
+[data-tema=cyber] button[aria-label^=Notifikasi],[data-tema=cyber] button[aria-label="Ganti desain"]{background:#0B0F1A;color:#C7F9FF;border:1px solid #00F0FF;box-shadow:0 0 10px rgba(0,240,255,.7);border-radius:2px}
+[data-tema=cyber] .badge{box-shadow:0 0 10px #FF2BD6}[data-tema=cyber] main .btn{text-transform:uppercase;letter-spacing:.1em}
+@media (min-width:768px){[data-tema=cyber] nav[aria-label=Halaman]{right:16px;left:auto;top:50%;bottom:auto;translate:0 -50%;flex-direction:column} [data-tema=cyber] main{padding-right:5rem}[data-tema=cyber] .kartu-grid{grid-template-columns:repeat(3,1fr)}[data-tema=cyber] .kartu{border-left:4px solid #FF2BD6}[data-tema=cyber] #bakti>div.grid{grid-template-columns:repeat(2,1fr)}}
+[data-tema=material]{--paper:#FEF7FF;--cream:#FFFFFF;--cream-card:#FFFFFF;--cocoa:#6750A4;--butter:#EADDFF;--ink:#1D1B20;--line:#CAC4D0;--b:none;--s:0 1px 2px rgba(0,0,0,.3),0 2px 6px 2px rgba(0,0,0,.15)}
+[data-tema=material] body{background:#FEF7FF;color:#1D1B20;font-family:Roboto,system-ui,sans-serif}
+[data-tema=material] .font-display{font-family:Roboto,system-ui,sans-serif;font-weight:500;font-stretch:100%;text-transform:none;letter-spacing:0}
+[data-tema=material] main .title{display:block;background:none;border:0;box-shadow:none;rotate:0deg;padding:0;color:#1D1B20;font:500 2.5rem/1 Roboto,system-ui,sans-serif;font-stretch:100%;text-transform:none;letter-spacing:0}
+[data-tema=material] .hud-text{background:var(--cream-card);padding:12px;border-radius:12px}
+[data-tema=material] .hud-text,[data-tema=material] .hud-text p{color:#1D1B20}
+[data-tema=material] .card,[data-tema=material] main .kartu,[data-tema=material] .filter-panel,[data-tema=material] main .linimasa li,[data-tema=material] main .h-72,[data-tema=material] #lapor,[data-tema=material] #bakti article{background:#FFFFFF;color:#1D1B20;border:var(--b);border-radius:12px;box-shadow:var(--s)}
+[data-tema=material] main .btn,[data-tema=material] main .chip,[data-tema=material] .ubin button{box-shadow:0 1px 3px rgba(0,0,0,.3);border-radius:20px}
+[data-tema=material] main .btn{background:#6750A4;color:#FFFFFF}
+[data-tema=material] .ubin button,[data-tema=material] .kartu-kepala{color:#111}
+[data-tema=material] .input{background:#FFFFFF;color:#1D1B20;border-radius:20px}
+[data-tema=material] nav[aria-label=Halaman]{border:none;box-shadow:0 1px 3px rgba(0,0,0,.3);border-radius:0;top:0;bottom:auto;left:0;right:0;translate:none;width:100%;justify-content:space-around;padding:4px 64px 4px 8px;background:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+[data-tema=material] nav[aria-label=Halaman] .chip,[data-tema=material] nav[aria-label=Halaman] span.absolute{border-radius:0}
+[data-tema=material] button[aria-label^=Notifikasi],[data-tema=material] button[aria-label="Ganti desain"]{background:#FFFFFF;color:#1D1B20;border:none;box-shadow:0 1px 3px rgba(0,0,0,.3);border-radius:0}
+
+@media (min-width:768px){[data-tema=material] nav[aria-label=Halaman]{} [data-tema=material] .kartu-grid{grid-template-columns:repeat(2,1fr)}}
+[data-tema=scrolly]{--paper:#0B0B10;--cream:#14141C;--cream-card:#14141C;--cocoa:#F5F1E8;--butter:#FF6B35;--ink:#EDE8DC;--line:rgba(245,241,232,.18);--b:1px solid rgba(245,241,232,.18);--s:0 20px 60px rgba(0,0,0,.6)}
+[data-tema=scrolly] body{background:#0B0B10;color:#EDE8DC;font-family:Inter,system-ui,sans-serif}
+[data-tema=scrolly] .font-display{font-family:Inter,system-ui,sans-serif;font-weight:900;font-stretch:100%;text-transform:uppercase;letter-spacing:-.04em}
+[data-tema=scrolly] main .title{display:block;background:none;border:0;box-shadow:none;rotate:0deg;padding:0;color:#EDE8DC;font:900 clamp(3rem,9vw,7rem)/1 Inter,system-ui,sans-serif;font-stretch:100%;text-transform:uppercase;letter-spacing:-.04em}
+[data-tema=scrolly] .hud-text{background:var(--cream-card);padding:12px;border-radius:20px}
+[data-tema=scrolly] .hud-text,[data-tema=scrolly] .hud-text p{color:#EDE8DC}
+[data-tema=scrolly] .card,[data-tema=scrolly] main .kartu,[data-tema=scrolly] .filter-panel,[data-tema=scrolly] main .linimasa li,[data-tema=scrolly] main .h-72,[data-tema=scrolly] #lapor,[data-tema=scrolly] #bakti article{background:#14141C;color:#EDE8DC;border:var(--b);border-radius:20px;box-shadow:var(--s)}
+[data-tema=scrolly] main .btn,[data-tema=scrolly] main .chip,[data-tema=scrolly] .ubin button{box-shadow:none;border-radius:99px}
+[data-tema=scrolly] main .btn{background:#FF6B35;color:#0B0B10}
+[data-tema=scrolly] .ubin button,[data-tema=scrolly] .kartu-kepala{color:#111}
+[data-tema=scrolly] .input{background:#14141C;color:#EDE8DC;border-radius:16px}
+[data-tema=scrolly] nav[aria-label=Halaman]{border:1px solid rgba(245,241,232,.18);box-shadow:none;border-radius:9999px;background:rgba(20,20,28,.85);border:1px solid rgba(245,241,232,.2);box-shadow:none}
+[data-tema=scrolly] nav[aria-label=Halaman] .chip,[data-tema=scrolly] nav[aria-label=Halaman] span.absolute{border-radius:9999px}
+[data-tema=scrolly] button[aria-label^=Notifikasi],[data-tema=scrolly] button[aria-label="Ganti desain"]{background:#14141C;color:#EDE8DC;border:1px solid rgba(245,241,232,.18);box-shadow:none;border-radius:9999px}
+
+@media (min-width:768px){[data-tema=scrolly] nav[aria-label=Halaman]{right:14px;left:auto;bottom:90px;translate:none;flex-direction:column} [data-tema=scrolly] main{max-width:56rem}[data-tema=scrolly] .kartu-grid{grid-template-columns:1fr;gap:0}[data-tema=scrolly] .kartu{position:sticky;top:90px;min-height:42svh;margin-bottom:28px}[data-tema=scrolly] .kartu-isi h3{font-size:3.5rem}[data-tema=scrolly] #bakti>div.grid{grid-template-columns:1fr}[data-tema=scrolly] #bakti article{position:sticky;top:90px;min-height:38svh}[data-tema=scrolly] .tab-bawah{font-size:0}[data-tema=scrolly] #laporan:not(.hidden){grid-template-columns:1fr}[data-tema=scrolly] #laporan>.filter-panel{grid-row:auto;grid-column:1;position:static}[data-tema=scrolly] #laporan>:not(h2):not(.filter-panel){grid-column:1}}
