@@ -6,13 +6,11 @@ import { AnimatePresence, MotionConfig, animate, motion, useInView, useReducedMo
 import confetti from 'canvas-confetti';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { X, ThumbsUp, Users, Hammer, Search, Palette, Map as IPeta, ListChecks as ILap, Activity, Megaphone, Bell as ILonceng } from 'lucide-react';
+import { X, ThumbsUp, Users, Hammer, Search, Map as IPeta, ListChecks as ILap, Activity, Megaphone, Bell as ILonceng } from 'lucide-react';
 import { AUDIT as AUDIT0, JADWAL as JADWAL0, KATEGORI, LAPORAN as LAPORAN0, SILA } from '@/data/mock';
 import type { Jadwal, Laporan, Layers, View } from '@/types/kawal';
 
 const Scene = dynamic(() => import('./KawalScene3D'), { ssr: false });
-const TEMA: [string, string, string][] = [['brutal', 'Brutalism (bawaan)', 'Garis tebal, bayangan keras'], ['minimal', 'Minimalism & Clean', 'Lega, monokrom, satu kolom'], ['bento', 'Bento Grid', 'Kotak modular berukuran beda'], ['neumorph', 'Neumorphism', 'Timbul dan tenggelam lembut'], ['clay', 'Claymorphism', 'Pastel membulat seperti plastisin'], ['skeuo', 'Skeuomorphism', 'Kayu, kertas, dan logam'], ['retro', 'Retro / Y2K', 'Jendela OS lawas, neon ungu-pink'], ['editorial', 'Editorial', 'Majalah: serif besar, tiga kolom'], ['cyber', 'Dark / Cyberpunk', 'Hitam pekat, garis neon'], ['material', 'Material Design', 'Bilah atas, bayangan berlapis'], ['scrolly', 'Scrollytelling', 'Kartu menumpuk saat digulir']];
-const FONT = 'https://fonts.googleapis.com/css2?family=Inter:wght@300;700;900&family=Fredoka:wght@500;700&family=Playfair+Display:ital,wght@0,900;1,900&family=VT323&family=Orbitron:wght@800&family=Roboto:wght@400;500&display=swap';
 const WARNA = ['#D8F23C', '#18191B', '#FF8A6B'];
 const burst = (el: HTMLElement) => { const r = el.getBoundingClientRect(); confetti({ particleCount: 40, spread: 70, startVelocity: 25, origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }, colors: WARNA, disableForReducedMotion: true, zIndex: 100 }); };
 const pesta = () => confetti({ particleCount: 90, spread: 100, origin: { y: 0.7 }, colors: WARNA, disableForReducedMotion: true, zIndex: 100 });
@@ -62,14 +60,6 @@ export default function KawalApp() {
   }, []);
   useEffect(() => { try { setNotif(JSON.parse(localStorage.getItem('kawal-notif') ?? '[]')); } catch {} }, []);
   useEffect(() => { if (mulai.current) { mulai.current = false; return; } try { localStorage.setItem('kawal-notif', JSON.stringify(notif)); } catch {} }, [notif]);
-  const [tema, setTema] = useState('brutal');
-  const [bukaTema, setBukaTema] = useState(false);
-  useEffect(() => { try { const t = localStorage.getItem('kawal-tema'); if (t && TEMA.some(x => x[0] === t)) setTema(t); } catch {} }, []);
-  useEffect(() => {
-    document.documentElement.dataset.tema = tema;
-    try { localStorage.setItem('kawal-tema', tema); } catch {}
-    if (tema !== 'brutal' && !document.getElementById('font-tema')) { const l = document.createElement('link'); l.id = 'font-tema'; l.rel = 'stylesheet'; l.href = FONT; document.head.appendChild(l); }
-  }, [tema]);
   const muat = () => fetch('/api/kawal').then(r => (r.ok ? r.json() : Promise.reject())).then(d => { setData({ laporan: d.laporan, jadwal: d.jadwal, audit: d.audit }); sinkron(d); }).catch(() => {});
   useEffect(() => { muat(); const t = setInterval(() => { if (document.visibilityState === 'visible') muat(); }, 60000); return () => clearInterval(t); }, []);
   const [view, setView] = useState<View>('3d');
@@ -145,14 +135,6 @@ export default function KawalApp() {
         <div className="mb-2 flex items-center justify-between"><h2 className="font-display text-2xl">Notifikasi</h2><button autoFocus className="grid size-11 place-items-center" aria-label="Tutup notifikasi" onClick={tutupNotif}><X size={18} /></button></div>
         {notif.length ? <ul>{notif.map(n => <li key={n.id} className="border-t border-[var(--line)] py-3">{!n.baca && <span className="badge-baru">Baru</span>}<p className={n.baca ? '' : 'font-bold'}>{n.teks}</p><time className="text-sm opacity-70">{new Date(n.waktu).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}</time></li>)}</ul> : <p>Belum ada pemberitahuan.</p>}
         {notif.length > 0 && <button className="chip mt-2" onClick={() => setNotif([])}>Kosongkan</button>}
-      </div>
-    </>}
-    <button onClick={() => setBukaTema(v => !v)} aria-label="Ganti desain" aria-expanded={bukaTema} className="fixed right-3 top-[68px] z-40 grid size-12 place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--cream)] text-[var(--cocoa)] shadow-[3px_3px_0_#18191B]"><Palette size={22} aria-hidden /></button>
-    {bukaTema && <>
-      <div className="fixed inset-0 z-[39]" onClick={() => setBukaTema(false)} aria-hidden />
-      <div role="dialog" aria-label="Pilih desain" onKeyDown={e => { if (e.key === 'Escape') setBukaTema(false); }} className="card fixed right-3 top-[124px] z-50 max-h-[70svh] w-[min(92vw,22rem)] overflow-y-auto">
-        <h2 className="font-display mb-2 text-2xl">Desain</h2>
-        <div role="radiogroup" aria-label="Pilih desain">{TEMA.map(([id, nama, ket]) => <button key={id} role="radio" aria-checked={tema === id} onClick={() => { setTema(id); setBukaTema(false); }} className="tema-opsi"><b>{nama}</b><span>{ket}</span></button>)}</div>
       </div>
     </>}
     {toast && <div role="status" className="card fixed bottom-[88px] left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 border-[3px] border-[#18191B] shadow-[4px_4px_0_#18191B]">{toast}</div>}
