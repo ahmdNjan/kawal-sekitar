@@ -2,11 +2,12 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import gsap from 'gsap';
+import { INFO } from '@/data/info';
 import { AnimatePresence, MotionConfig, animate, motion, useInView, useReducedMotion } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { X, ThumbsUp, Users, Hammer, Search, Map as IPeta, ListChecks as ILap, Activity, Megaphone, Bell as ILonceng } from 'lucide-react';
+import { X, ThumbsUp, Users, Hammer, Search, Info, MessageCircle, Mail, Phone, MapPin, Share2, Map as IPeta, ListChecks as ILap, Activity, Megaphone, Bell as ILonceng } from 'lucide-react';
 import { AUDIT as AUDIT0, JADWAL as JADWAL0, KATEGORI, LAPORAN as LAPORAN0, SILA } from '@/data/mock';
 import type { Jadwal, Laporan, Layers, View } from '@/types/kawal';
 
@@ -20,6 +21,8 @@ function Hitung({ n }: { n: number }) {
   useEffect(() => { if (!lihat) return; if (kurang) { setV(n); return; } const a = animate(0, n, { duration: 0.9, ease: 'easeOut', onUpdate: x => setV(Math.round(x)) }); return () => a.stop(); }, [lihat, n, kurang]);
   return <b ref={ref}>{v}</b>;
 }
+type TabInfo = 'kontak' | 'tentang' | 'privasi' | 'kredit';
+const TAB_INFO: [TabInfo, string][] = [['kontak', 'Kontak'], ['tentang', 'Tentang'], ['privasi', 'Privasi'], ['kredit', 'Kredit']];
 type Hal = 'peta' | 'laporan' | 'bakti' | 'progres' | 'lapor';
 type Notif = { id: string; teks: string; waktu: string; baca: boolean };
 type Srv = { laporan: Laporan[]; jadwal: Jadwal[]; audit: { id: string; laporan_id: string; status: string; catatan: string }[] };
@@ -60,6 +63,14 @@ export default function KawalApp() {
   }, []);
   useEffect(() => { try { setNotif(JSON.parse(localStorage.getItem('kawal-notif') ?? '[]')); } catch {} }, []);
   useEffect(() => { if (mulai.current) { mulai.current = false; return; } try { localStorage.setItem('kawal-notif', JSON.stringify(notif)); } catch {} }, [notif]);
+  const [tabInfo, setTabInfo] = useState<TabInfo>('kontak');
+  const dlgInfo = useRef<HTMLDialogElement>(null);
+  const waUtama = INFO.kontak.find(k => k.wa)?.wa ?? '';
+  const bukaInfo = (t: TabInfo) => { setTabInfo(t); setBukaNotif(false); if (!dlgInfo.current?.open) dlgInfo.current?.showModal(); };
+  const bagikan = async () => {
+    const url = location.origin;
+    try { if (navigator.share) { await navigator.share({ title: INFO.nama, text: 'Peta aksi warga dan kerja bakti', url }); return; } await navigator.clipboard.writeText(url); pesan('Tautan disalin.'); } catch {}
+  };
   const muat = () => fetch('/api/kawal').then(r => (r.ok ? r.json() : Promise.reject())).then(d => { setData({ laporan: d.laporan, jadwal: d.jadwal, audit: d.audit }); sinkron(d); }).catch(() => {});
   useEffect(() => { muat(); const t = setInterval(() => { if (document.visibilityState === 'visible') muat(); }, 60000); return () => clearInterval(t); }, []);
   const [view, setView] = useState<View>('3d');
@@ -137,6 +148,50 @@ export default function KawalApp() {
         {notif.length > 0 && <button className="chip mt-2" onClick={() => setNotif([])}>Kosongkan</button>}
       </div>
     </>}
+    <button onClick={() => bukaInfo('kontak')} aria-label="Info, kontak, dan kredit" className="fixed right-3 top-[68px] z-40 grid size-12 place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--cream)] text-[var(--cocoa)] shadow-[3px_3px_0_#18191B]"><Info size={22} aria-hidden /></button>
+    <dialog ref={dlgInfo} aria-label="Info KAWAL SEKITAR" onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }} className="card info m-auto max-h-[85svh] w-[min(94vw,40rem)] overflow-hidden border-[3px] border-[#18191B] p-0 shadow-[8px_8px_0_#18191B]">
+      <div className="flex items-center justify-between gap-2 border-b-[3px] border-[#18191B] bg-[var(--butter)] px-4 py-2">
+        <h2 className="font-display text-2xl">{INFO.nama}</h2>
+        <button className="grid size-11 place-items-center" aria-label="Tutup" onClick={() => dlgInfo.current?.close()}><X size={18} /></button>
+      </div>
+      <div role="tablist" aria-label="Info" className="chip-baris px-4 pt-3">{TAB_INFO.map(([id, t]) => <button key={id} role="tab" aria-selected={tabInfo === id} className="chip" onClick={() => setTabInfo(id)}>{t}</button>)}</div>
+      <div role="tabpanel" className="info-isi max-h-[60svh] overflow-y-auto p-4">
+        {tabInfo === 'kontak' && <div className="grid gap-3">
+          {INFO.kontak.map(k => <div key={k.nama} className="info-kotak">
+            <p className="font-display text-2xl">{k.nama}</p>{k.peran && <p>{k.peran}</p>}
+            <div className="mt-2 flex flex-wrap gap-2">
+              {k.wa && <a className="btn" href={'https://wa.me/' + k.wa + '?text=' + encodeURIComponent('Halo, saya warga dari web KAWAL SEKITAR.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden />WhatsApp</a>}
+              {k.email && <a className="btn" href={'mailto:' + k.email}><Mail size={18} aria-hidden />Email</a>}
+            </div>
+            {k.email && <p className="mt-2 break-all text-sm">{k.email}</p>}
+          </div>)}
+          {INFO.jam && <p><b>Jam layanan:</b> {INFO.jam}</p>}
+          {INFO.alamat && <p className="flex gap-2"><MapPin size={18} className="mt-0.5 shrink-0" aria-hidden /><span><b>Posko:</b> {INFO.alamat}{INFO.peta && <> · <a className="underline" href={INFO.peta} target="_blank" rel="noopener noreferrer">Buka peta</a></>}</span></p>}
+          {INFO.darurat.length > 0 && <div className="info-kotak darurat"><p className="font-label mb-2">Keadaan darurat jangan menunggu verifikasi web</p><div className="flex flex-wrap gap-2">{INFO.darurat.map(([n, no]) => <a key={no} className="btn" href={'tel:' + no}><Phone size={18} aria-hidden />{n} {no}</a>)}</div></div>}
+        </div>}
+        {tabInfo === 'tentang' && <div className="grid gap-4">
+          <p>{INFO.nama} adalah peta aksi warga untuk melaporkan masalah lingkungan, menentukan prioritas bersama, dan bergabung dalam kerja bakti.</p>
+          <div><h3 className="font-display text-xl">Cara kerja</h3><ol><li>Lapor: isi form dan pilih titik di peta.</li><li>Verifikasi: pengurus memeriksa, laporan tayang setelah disetujui.</li><li>Gerak bersama: warga menekan Saya Terdampak atau mendaftar relawan kerja bakti.</li></ol></div>
+          <div><h3 className="font-display text-xl">Aturan laporan</h3><ul><li>Tidak menyebarkan hoaks.</li><li>Tidak memuat unsur SARA.</li><li>Tidak menuduh orang atau lokasi tanpa bukti.</li><li>Tidak menulis data pribadi orang lain.</li></ul><p className="mt-1 text-sm">Laporan yang melanggar akan ditolak pengurus.</p></div>
+          {INFO.pengelola && <p><b>Pengelola:</b> {INFO.pengelola}</p>}
+        </div>}
+        {tabInfo === 'privasi' && <div className="grid gap-3">
+          <p>Kami menyimpan sedikit data untuk menjalankan laporan dan kerja bakti.</p>
+          <ul><li>Laporan: judul, lokasi, ringkasan, titik peta, dan nama pelapor yang disamarkan.</li><li>Dukungan: kode acak turunan perangkat, bukan alamat IP asli.</li><li>Relawan: nama dan nomor HP yang disamarkan.</li><li>Di perangkatmu: riwayat dukungan dan notifikasi, tersimpan di browser.</li></ul>
+          <p>Data relawan dan laporan disimpan sekitar {INFO.simpan}, lalu dihapus oleh pengurus.</p>
+          <p><b>Minta hapus data:</b> {INFO.hapus}</p>
+          <p className="text-sm">Data disimpan di Google Sheets yang dikelola pengurus.</p>
+        </div>}
+        {tabInfo === 'kredit' && <div className="grid gap-4">
+          <div><h3 className="font-display text-xl">Dibuat oleh</h3><ul>{INFO.pembuat.map(([n, p]) => <li key={n}><b>{n}</b>, {p}</li>)}</ul></div>
+          <p><b>{INFO.kampus}</b>, {INFO.tahun}</p>
+          {INFO.model3d && <p><b>Model 3D peta:</b> {INFO.model3d}</p>}
+          {INFO.terimaKasih && <p><b>Terima kasih kepada:</b> {INFO.terimaKasih}</p>}
+          <p className="text-sm">Dibangun dengan Next.js, React, Three.js, GSAP, Motion, Recharts, Google Sheets, dan Vercel.</p>
+          {INFO.repo && <p><a className="underline" href={INFO.repo} target="_blank" rel="noopener noreferrer">Kode sumber</a></p>}
+        </div>}
+      </div>
+    </dialog>
     {toast && <div role="status" className="card fixed bottom-[88px] left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 border-[3px] border-[#18191B] shadow-[4px_4px_0_#18191B]">{toast}</div>}
     <div aria-hidden className={`loader ${done ? 'loader-out' : ''}`}><span className="font-display loader-text">Kawal Sekitar</span></div>
 
@@ -254,6 +309,15 @@ export default function KawalApp() {
   }} />
         <ul aria-live="polite">{pending.map((p, i) => <li key={i} className="py-2">Menunggu verifikasi: {p}</li>)}</ul>
       </section>
+    <footer className="footer-ringkas">
+        <p><b>{INFO.nama}</b> · {INFO.kampus.split('|')[0].trim()} · {INFO.tahun}</p>
+        <div className="flex flex-wrap gap-2">
+          {waUtama && <a className="chip" href={'https://wa.me/' + waUtama} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden />WhatsApp</a>}
+          <button className="chip" onClick={() => bukaInfo('kontak')}>Kontak</button>
+          <button className="chip" onClick={() => bukaInfo('kredit')}>Tentang dan kredit</button>
+          <button className="chip" onClick={bagikan}><Share2 size={16} aria-hidden />Bagikan</button>
+        </div>
+      </footer>
     </main>
   </div></MotionConfig>;
 }

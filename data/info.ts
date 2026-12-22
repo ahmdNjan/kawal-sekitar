@@ -1,0 +1,17 @@
+export const INFO = {
+  nama: 'KAWAL SEKITAR',
+  kontak: [{ nama: 'Kang Dedi Mulyadi', peran: '', wa: '', email: 'kdmsuksesbesar@gmail.com' }],
+  jam: '08.00-20.00',
+  alamat: 'Jl. Sunday Forever',
+  peta: '',
+  darurat: [['Nomor darurat', '119']] as [string, string][],
+  pengelola: 'Muhammad Widin',
+  simpan: '1 bulan',
+  hapus: 'Kirim permintaan lewat kontak di atas, lalu pengurus akan menghapusnya.',
+  pembuat: [['Ahmad Faozan Zebua', 'Coder'], ['Mutia Khairunnisa', 'Model 3D'], ['Syafiqa', 'Brainstorming dan perencanaan']] as [string, string][],
+  kampus: 'Politeknik Negeri Medan | TRPL-1A | PKN',
+  tahun: '2026',
+  terimaKasih: '',
+  model3d: 'Mutia Khairunnisa',
+  repo: '',
+};
