@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { X, ThumbsUp, Users } from 'lucide-react';
-import { AUDIT, JADWAL, KATEGORI, LAPORAN, SILA } from '@/data/mock';
+import { AUDIT as AUDIT0, JADWAL as JADWAL0, KATEGORI, LAPORAN as LAPORAN0, SILA } from '@/data/mock';
 import type { Jadwal, Laporan, Layers, View } from '@/types/kawal';
 
 const Scene = dynamic(() => import('./KawalScene3D'), { ssr: false });
@@ -14,6 +14,10 @@ const mask = (s: string) => s.trim().split(/\s+/).map(w => w[0] + '***').join(' 
 const fuzzy = (q: string, t: string) => { let i = 0; const s = q.toLowerCase().replace(/\s/g, ''); for (const c of t.toLowerCase()) if (c === s[i]) i++; return i === s.length; };
 
 export default function KawalApp() {
+  const [data, setData] = useState({ laporan: LAPORAN0, jadwal: JADWAL0, audit: AUDIT0 });
+  const LAPORAN = data.laporan, JADWAL = data.jadwal, AUDIT = data.audit;
+  const muat = () => fetch('/api/kawal').then(r => (r.ok ? r.json() : Promise.reject())).then(d => setData({ laporan: d.laporan, jadwal: d.jadwal, audit: d.audit })).catch(() => {});
+  useEffect(() => { muat(); }, []);
   const [view, setView] = useState<View>('3d');
   const [layers, setLayers] = useState<Layers>({ malam: false, banjir: true, akses: true, bakti: true });
   const [sel, setSel] = useState<string>();
@@ -51,13 +55,13 @@ export default function KawalApp() {
     return () => { mm?.revert(); ctx.revert(); };
   }, []);
 
-  const count = (l: Laporan) => l.dukungan_awal + (sup.includes(l.id) ? 1 : 0);
-  const support = (id: string) => setSup(s => {
-    if (s.includes(id)) return s;
-    const next = [...s, id];
-    try { localStorage.setItem('dukungan', JSON.stringify(next)); } catch {}
-    return next;
-  });
+  const count = (l: Laporan) => l.dukungan_awal;
+  const support = async (id: string) => {
+    const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'dukungan', laporan_id: id }) }).catch(() => null);
+    if (!r || !r.ok) { alert((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim dukungan, coba lagi.'); return; }
+    setSup(s => { const next = [...new Set([...s, id])]; try { localStorage.setItem('dukungan', JSON.stringify(next)); } catch {} return next; });
+    muat();
+  };
   const list = LAPORAN.filter(l => (!f.kategori || l.kategori === f.kategori) && (!f.status || l.status === f.status) && (!f.sila || l.sila === Number(f.sila)) && fuzzy(f.q, `${l.lokasi} ${l.judul}`)).sort((a, b) => count(b) - count(a));
   const selected = LAPORAN.find(l => l.id === sel);
   const chart = KATEGORI.map(k => { const r = LAPORAN.filter(l => l.kategori === k); const n = (s: string) => r.filter(l => l.status === s).length; return { nama: k.split(/[ /]/)[0], Menunggu: n('menunggu'), Diproses: n('diproses'), Selesai: n('selesai') }; });
@@ -117,11 +121,16 @@ export default function KawalApp() {
       </section>
 
       <section id="bakti"><h2 className="title reveal">Agenda kerja bakti</h2>
-        <div className="grid gap-4 md:grid-cols-2">{JADWAL.map(j => { const n = j.terisi_awal + (joined.includes(j.id) ? 1 : 0); return <article key={j.id} className="card reveal"><h3 className="font-display text-2xl">{j.judul}</h3><p>{new Date(j.tanggal).toLocaleDateString('id-ID', { dateStyle: 'full' })}</p><p>Alat: {j.alat}</p><div className="meter" role="img" aria-label={n + ' dari ' + j.kuota + ' relawan'}>{Array.from({ length: j.kuota }, (_, i) => <i key={i} className={i < n ? 'isi' : ''} />)}</div><p className="mb-2">{n} dari {j.kuota} relawan</p>
+        <div className="grid gap-4 md:grid-cols-2">{JADWAL.map(j => { const n = j.terisi_awal; return <article key={j.id} className="card reveal"><h3 className="font-display text-2xl">{j.judul}</h3><p>{new Date(j.tanggal).toLocaleDateString('id-ID', { dateStyle: 'full' })}</p><p>Alat: {j.alat}</p><div className="meter" role="img" aria-label={n + ' dari ' + j.kuota + ' relawan'}>{Array.from({ length: j.kuota }, (_, i) => <i key={i} className={i < n ? 'isi' : ''} />)}</div><p className="mb-2">{n} dari {j.kuota} relawan</p>
           <button className="btn" disabled={n >= j.kuota || joined.includes(j.id)} onClick={() => { setJob(j); dlg.current?.showModal(); }}><Users size={18} aria-hidden />{joined.includes(j.id) ? 'Sudah terdaftar' : n >= j.kuota ? 'Kuota penuh' : 'Gabung relawan'}</button></article>; })}</div>
         <dialog ref={dlg} className="card m-auto w-[min(92vw,26rem)]" aria-label="Gabung relawan">
           <h3 className="font-display text-2xl">{job?.judul}</h3>
-          <Form key={job?.id} fields={[['nama', 'Nama'], ['hp', 'Nomor HP']]} submit="Gabung relawan" onValid={() => { if (job) setJoined(s => [...new Set([...s, job.id])]); dlg.current?.close(); }} />
+          <Form key={job?.id} fields={[['nama', 'Nama'], ['hp', 'Nomor HP']]} submit="Gabung relawan" onValid={async d => {
+    if (!job) return;
+    const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'relawan', jadwal_id: job.id, nama: d.nama, hp: d.hp }) }).catch(() => null);
+    if (r?.ok) { setJoined(s => [...new Set([...s, job.id])]); muat(); dlg.current?.close(); }
+    else alert((await r?.json().catch(() => null))?.error ?? 'Gagal mendaftar, coba lagi.');
+  }} />
           <button className="chip mt-2" onClick={() => dlg.current?.close()}>Batal</button>
         </dialog>
       </section>
@@ -138,13 +147,18 @@ export default function KawalApp() {
 
       <section id="lapor"><h2 className="title reveal">Lapor masalah</h2>
         <p className="mb-3">Laporan tayang setelah diverifikasi pengurus.</p>
-        <Form fields={[['judul', 'Judul masalah'], ['lokasi', 'Lokasi'], ['nama', 'Nama pelapor'], ['x', 'Koordinat X (-6 sampai 6)'], ['z', 'Koordinat Z (-6 sampai 6)']]} submit="Kirim laporan" onValid={d => setPending(p => [...p, `${d.judul} (oleh ${mask(d.nama)})`])} />
+        <Form fields={[['judul', 'Judul masalah'], ['lokasi', 'Lokasi'], ['ringkasan', 'Ringkasan'], ['kategori', 'Kategori'], ['sila', 'Sila'], ['urgensi', 'Urgensi'], ['nama', 'Nama pelapor'], ['x', 'Koordinat X (-6 sampai 6)'], ['z', 'Koordinat Z (-6 sampai 6)']]} submit="Kirim laporan" onValid={async d => {
+    const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'lapor', judul: d.judul, lokasi: d.lokasi, ringkasan: d.ringkasan, nama: d.nama, kategori: d.kategori, sila: d.sila, urgensi: d.urgensi, grid_x: d.x, grid_z: d.z, idempotency_key: crypto.randomUUID() }) }).catch(() => null);
+    if (r?.ok) setPending(p => [...p, d.judul + ' (oleh ' + mask(d.nama) + ')']);
+    else alert((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim, coba lagi.');
+  }} />
         <ul aria-live="polite">{pending.map((p, i) => <li key={i} className="py-2">Menunggu verifikasi: {p}</li>)}</ul>
       </section>
     </main>
   </div>;
 }
 
+const OPSI: Record<string, string[]> = { kategori: KATEGORI, sila: ['1', '2', '3', '4', '5'], urgensi: ['rendah', 'sedang', 'mendesak'] };
 function Form({ fields, submit, onValid }: { fields: [string, string][]; submit: string; onValid: (d: Record<string, string>) => void }) {
   const [err, setErr] = useState<Record<string, string>>({});
   const send = (e: FormEvent<HTMLFormElement>) => {
@@ -162,7 +176,7 @@ function Form({ fields, submit, onValid }: { fields: [string, string][]; submit:
     if (!Object.keys(bad).length) { onValid(d); form.reset(); }
   };
   return <form noValidate onSubmit={send} className="grid max-w-md gap-3">
-    {fields.map(([k, t]) => <label key={k}>{t}<input name={k} maxLength={100} className="input" aria-invalid={!!err[k]} />{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</label>)}
+    {fields.map(([k, t]) => <label key={k}>{t}{OPSI[k] ? <select name={k} defaultValue="" className="input" aria-invalid={!!err[k]}><option value="" disabled>Pilih</option>{OPSI[k].map(o => <option key={o}>{o}</option>)}</select> : <input name={k} maxLength={100} className="input" aria-invalid={!!err[k]} />}{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</label>)}
     <button className="btn justify-center">{submit}</button>
   </form>;
 }
