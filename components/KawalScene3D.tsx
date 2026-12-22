@@ -9,7 +9,7 @@ import { SILA } from '@/data/mock';
 import { Suspense, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 
-export interface SceneProps { items: Laporan[]; layers: Layers; view: View; selected?: Laporan; onSelect: (id: string) => void; scroll: MutableRefObject<number>; reduced: boolean; small: boolean; onReady: () => void; onFail: () => void }
+export interface SceneProps { items: Laporan[]; layers: Layers; view: View; selected?: Laporan; onSelect: (id: string) => void; scroll: MutableRefObject<number>; reduced: boolean; small: boolean; onReady: () => void; onFail: () => void; aktif?: boolean; onLost?: () => void }
 
 const BLOK = Array.from({ length: 64 }, (_, i) => ({ x: (i % 8) * 1.5 - 5.25, z: Math.floor(i / 8) * 1.5 - 5.25, h: 0.4 + ((i * 37) % 11) / 8 })).filter((_, i) => i % 9 !== 4);
 
@@ -60,10 +60,12 @@ function Rig({ selected, view, scroll, reduced }: Pick<SceneProps, 'selected' | 
 
 export default function KawalScene3D(p: SceneProps) {
   const { layers: l } = p;
+  const hidup = useRef(true);
+  pakaiEfek(() => { hidup.current = true; return () => { hidup.current = false; }; }, []);
   const [t, setT] = pakaiState<{ y: Tinggi }>({ y: () => 0 });
   const [siap] = pakaiState(() => (y: Tinggi) => setT({ y }));
-  return <Canvas dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 55 : 40 }}
-    onCreated={({ gl }) => {  p.onReady(); }}>
+  return <Canvas frameloop={p.aktif === false ? 'never' : 'always'} dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 55 : 40 }}
+    onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (hidup.current) p.onLost?.(); }); p.onReady(); }}>
     <color attach="background" args={[l.malam ? '#18191B' : '#E8E5DB']} />
     <hemisphereLight args={['#ffffff', '#8a8778', l.malam ? 0.35 : 1.3]} />
     <directionalLight position={[6, 12, 4]} intensity={l.malam ? 0.3 : 1.6} castShadow={!p.small} />
