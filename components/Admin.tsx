@@ -202,12 +202,12 @@ function Penanganan({ d, kirim }: { d: Data; kirim: Kirim }) {
     const url = URL.createObjectURL(new Blob(['\ufeff' + [kepala, ...baris].map(b => b.map(sel).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = 'penanganan-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const Th = ({ k, children }: { k: Kolom; children: ReactNode }) => <th scope="col" aria-sort={urut.k === k ? (urut.naik ? 'ascending' : 'descending') : 'none'} className="px-3 py-1 text-left font-semibold">
+  const Th = ({ k, children, kelas = '' }: { k: Kolom; children: ReactNode; kelas?: string }) => <th scope="col" aria-sort={urut.k === k ? (urut.naik ? 'ascending' : 'descending') : 'none'} className={kelas + 'px-3 py-1 text-left font-semibold'}>
     <button onClick={() => { setUrut({ k, naik: urut.k === k ? !urut.naik : k === 'judul' }); setHal(1); }} className={'inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded ' + fokus}>{children}<span aria-hidden className="text-slate-400">{urut.k === k ? (urut.naik ? '↑' : '↓') : '↕'}</span></button></th>;
 
-  return <div className="grid min-w-0 gap-4">
+  return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
     <div role="group" aria-label="Saring status" className="flex flex-wrap gap-1 rounded-xl bg-slate-200 p-1 sm:justify-self-start">
-      {['', 'menunggu', 'diproses', 'selesai'].map(v => <button key={v} aria-pressed={status === v} onClick={() => { setStatus(v); setHal(1); }} className={'min-h-10 flex-1 rounded-lg px-3 text-sm font-semibold capitalize ' + fokus + (status === v ? ' bg-white shadow-sm' : ' text-slate-600')}>{v || 'Semua'} ({tayang.filter(r => !v || r.status_penanganan === v).length})</button>)}
+      {['', 'menunggu', 'diproses', 'selesai'].map(v => <button key={v} aria-pressed={status === v} onClick={() => { setStatus(v); setHal(1); }} className={'min-h-10 flex-1 rounded-lg px-1 sm:px-3 text-xs sm:text-sm font-semibold capitalize ' + fokus + (status === v ? ' bg-white shadow-sm' : ' text-slate-600')}>{v || 'Semua'} ({tayang.filter(r => !v || r.status_penanganan === v).length})</button>)}
     </div>
     <div className="flex flex-wrap items-end gap-3">
       <label className="relative min-w-48 flex-1"><span className="sr-only">Cari laporan</span><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden /><input value={cari} onChange={e => { setCari(e.target.value); setHal(1); }} placeholder="Cari ID, judul, lokasi, atau pelapor" className={isian + ' !mt-0 pl-9'} /></label>
@@ -215,21 +215,21 @@ function Penanganan({ d, kirim }: { d: Data; kirim: Kirim }) {
       <button onClick={unduh} disabled={!hasil.length} className={tombol + ' border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}>Unduh CSV</button>
     </div>
     <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <table className="w-full min-w-[60rem] text-sm">
+      <table className="w-full text-sm">
         <caption className="sr-only">Daftar penanganan laporan yang tayang</caption>
         <thead className="border-b border-slate-200 bg-slate-100 text-slate-700"><tr>
-          <Th k="judul">Laporan</Th><th scope="col" className="px-3 text-left font-semibold">Kategori</th><Th k="urgensi">Urgensi</Th><Th k="created_at">Dilaporkan</Th><Th k="dukungan">Dukungan</Th><Th k="status_penanganan">Status</Th><th scope="col" className="px-3 text-left font-semibold">Tindak lanjut terakhir</th><th scope="col" className="px-3 text-right font-semibold">Aksi</th>
+          <Th k="judul">Laporan</Th><th scope="col" className="hidden xl:table-cell px-3 text-left font-semibold">Kategori</th><Th k="urgensi" kelas="hidden xl:table-cell ">Urgensi</Th><Th k="created_at" kelas="hidden xl:table-cell ">Dilaporkan</Th><Th k="dukungan" kelas="hidden xl:table-cell ">Dukungan</Th><Th k="status_penanganan">Status</Th><th scope="col" className="hidden xl:table-cell px-3 text-left font-semibold">Tindak lanjut terakhir</th><th scope="col" className="px-2 text-right font-semibold xl:px-3">Aksi</th>
         </tr></thead>
         <tbody className="divide-y divide-slate-100">
           {tampil.map(r => { const a = riwayat(r.id)[0]; return <tr key={s(r.id)} className="align-top hover:bg-slate-50">
-            <th scope="row" className="sticky left-0 w-48 min-w-48 max-w-48 bg-white px-3 py-3 text-left font-normal shadow-[1px_0_0_#e2e8f0]"><p className="break-words font-semibold">{s(r.judul)}</p><p className="break-words text-slate-600">{s(r.lokasi)}</p><p className="font-mono text-xs text-slate-500">{s(r.id)}</p></th>
-            <td className="px-3 py-3">{s(r.kategori)}</td>
-            <td className="px-3 py-3"><Lencana k={r.urgensi === 'mendesak' ? 'mendesak' : 'netral'}>{s(r.urgensi)}</Lencana></td>
-            <td className="whitespace-nowrap px-3 py-3">{tgl(r.created_at)}<p className="text-xs text-slate-500">{umur(r.created_at)}</p></td>
-            <td className="px-3 py-3 tabular-nums">{s(r.dukungan ?? 0)}</td>
-            <td className="px-3 py-3"><Lencana k={s(r.status_penanganan)}>{s(r.status_penanganan)}</Lencana></td>
-            <td className="max-w-56 px-3 py-3">{a ? <><p className="line-clamp-2 break-words">{s(a.catatan)}</p><p className="text-xs text-slate-500">{waktu(a.created_at)}</p></> : <span className="text-slate-500">Belum ada</span>}</td>
-            <td className="px-3 py-3 text-right"><button onClick={() => setPilih(s(r.id))} aria-label={'Kelola ' + s(r.judul)} className={tombol + ' bg-indigo-600 text-white hover:bg-indigo-700'}>Kelola</button></td>
+            <th scope="row" className="px-3 py-3 text-left font-normal"><p className="break-words font-semibold">{s(r.judul)}</p><p className="break-words text-slate-600">{s(r.lokasi)}</p><p className="font-mono text-xs text-slate-500">{s(r.id)}</p><div className="mt-2 grid justify-items-start gap-1 text-xs text-slate-500 xl:hidden"><Lencana k={r.urgensi === 'mendesak' ? 'mendesak' : 'netral'}>{s(r.urgensi)}</Lencana><span>{s(r.kategori)}</span><span>{tgl(r.created_at)}, {s(r.dukungan ?? 0)} dukungan</span></div></th>
+            <td className="hidden xl:table-cell px-3 py-3">{s(r.kategori)}</td>
+            <td className="hidden xl:table-cell px-3 py-3"><Lencana k={r.urgensi === 'mendesak' ? 'mendesak' : 'netral'}>{s(r.urgensi)}</Lencana></td>
+            <td className="hidden xl:table-cell whitespace-nowrap px-3 py-3">{tgl(r.created_at)}<p className="text-xs text-slate-500">{umur(r.created_at)}</p></td>
+            <td className="hidden xl:table-cell px-3 py-3 tabular-nums">{s(r.dukungan ?? 0)}</td>
+            <td className="px-1 py-3 xl:px-3"><Lencana k={s(r.status_penanganan)}>{s(r.status_penanganan)}</Lencana></td>
+            <td className="hidden xl:table-cell max-w-56 px-3 py-3">{a ? <><p className="line-clamp-2 break-words">{s(a.catatan)}</p><p className="text-xs text-slate-500">{waktu(a.created_at)}</p></> : <span className="text-slate-500">Belum ada</span>}</td>
+            <td className="px-2 py-3 text-right xl:px-3"><button onClick={() => setPilih(s(r.id))} aria-label={'Kelola ' + s(r.judul)} className={tombol + ' !px-3 bg-indigo-600 text-white hover:bg-indigo-700'}>Kelola</button></td>
           </tr>; })}
           {!tampil.length && <tr><td colSpan={8} className="p-10 text-slate-500">{tayang.length ? 'Tidak ada laporan yang cocok. Ubah pencarian atau saringan.' : 'Belum ada laporan yang tayang.'}</td></tr>}
         </tbody>
@@ -237,7 +237,7 @@ function Penanganan({ d, kirim }: { d: Data; kirim: Kirim }) {
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
       <p aria-live="polite">{hasil.length ? (kini - 1) * per + 1 : 0}–{Math.min(kini * per, hasil.length)} dari {hasil.length} laporan</p>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <select aria-label="Baris per halaman" value={per} onChange={e => { setPer(Number(e.target.value)); setHal(1); }} className={isian + ' !mt-0 !w-auto'}>{[10, 25, 50].map(n => <option key={n} value={n}>{n} baris</option>)}</select>
         <button onClick={() => setHal(kini - 1)} disabled={kini <= 1} className={tombol + ' border border-slate-300 bg-white'}>Sebelumnya</button>
         <span className="tabular-nums">{kini}/{jumlahHal}</span>
