@@ -1,6 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import React, { useEffect, useRef, useState, type FormEvent } from 'react';
 import gsap from 'gsap';
 import { INFO } from '@/data/info';
 import { AnimatePresence, MotionConfig, animate, motion, useInView, useReducedMotion } from 'motion/react';
@@ -292,21 +292,33 @@ export default function KawalApp() {
           <CartesianGrid vertical={false} /><XAxis dataKey="nama" /><YAxis allowDecimals={false} width={28} /><Tooltip /><Legend />
           <Bar dataKey="Menunggu" stackId="a" fill="#F5F4EE" stroke="#18191B" /><Bar dataKey="Diproses" stackId="a" fill="url(#garis)" stroke="#18191B" /><Bar dataKey="Selesai" stackId="a" fill="#18191B" />
         </BarChart></ResponsiveContainer></div>
-        <ol className="linimasa">{AUDIT.map(a => <motion.li key={a.id} initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className={a.status}><time className="font-label">{a.created_at}</time><p>{LAPORAN.find(l => l.id === a.laporan_id)?.judul}: {a.catatan} ({a.aktor})</p></motion.li>)}</ol>
+        <div className="mt-7 overflow-hidden rounded-lg border-[3px] border-[#18191B] bg-white shadow-[6px_6px_0_#18191B]">
+          <div className="flex items-center justify-between border-b-[3px] border-[#18191B] bg-[var(--butter)] px-4 py-3"><h3 className="font-display text-2xl">Kabar terbaru</h3><span className="font-label text-sm">{AUDIT.length} kabar</span></div>
+          <ol tabIndex={0} aria-label="Daftar kabar penanganan" className="max-h-[24rem] overflow-y-auto overscroll-contain px-4">
+            {AUDIT.map(a => <li key={a.id} className="flex gap-3 border-b border-[var(--line)] py-3 last:border-b-0">
+              <span aria-hidden className={'mt-1.5 size-3 shrink-0 rounded-full border-2 border-[#18191B] ' + (a.status === 'selesai' ? 'bg-[#8EE08A]' : a.status === 'diproses' ? 'bg-[#7CC6FF]' : 'bg-[#FF8A6B]')} />
+              <div className="min-w-0 break-words"><p className="font-bold">{LAPORAN.find(l => l.id === a.laporan_id)?.judul}</p><p>{a.catatan}</p><p className="mt-1 text-xs capitalize opacity-70">{a.status}, {new Date(a.created_at).toLocaleDateString('id-ID', { dateStyle: 'medium' })}, {a.aktor}</p></div>
+            </li>)}
+            {!AUDIT.length && <li className="py-6">Belum ada kabar penanganan.</li>}
+          </ol>
+        </div>
       </section>
 
       <section id="lapor" className={hal === 'lapor' ? 'halaman-masuk' : 'hidden'}><motion.h2 className="title" initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>Lapor masalah</motion.h2>
         <p className="mb-3">Laporan tayang setelah diverifikasi pengurus.</p>
-        <div className="card mb-4 max-w-md">
-          <p className="font-label mb-2">Pilih lokasi</p>
+        <Form kelas="max-w-2xl" grup={[
+          { judul: 'Masalahnya apa?', ket: 'Ceritakan singkat dan jelas.', kunci: ['judul', 'kategori', 'ringkasan', 'sila', 'urgensi'] },
+          { judul: 'Di mana lokasinya?', ket: 'Ketuk denah, lalu tulis patokan tempatnya.', kunci: ['lokasi', 'x', 'z'], isi: <div className="col-span-2 grid gap-2">
+          
           <svg viewBox="-7 -7 14 14" className="w-full rounded-lg border-[3px] border-[#18191B] bg-[#cfcbbd]" role="img" aria-label="Pratinjau titik laporan pada denah. Ketuk untuk memilih lokasi." onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setTitik({ x: jepit(((e.clientX - r.left) / r.width) * 14 - 7), z: jepit(((e.clientY - r.top) / r.height) * 14 - 7) }); }}>
             {LAPORAN.map(l => <circle key={l.id} cx={l.grid_x} cy={l.grid_z} r="0.3" fill="#18191B" opacity=".5" />)}
             {titik && <g><motion.circle key={titik.x + ':' + titik.z} cx={titik.x} cy={titik.z} initial={{ r: 0.2, opacity: 0.9 }} animate={{ r: 2, opacity: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }} fill="#D8F23C" /><circle cx={titik.x} cy={titik.z} r="0.9" fill="#D8F23C" stroke="#18191B" strokeWidth="0.15" /><circle cx={titik.x} cy={titik.z} r="0.25" fill="#18191B" /></g>}
           </svg>
           <p className="my-2">{titik ? 'Titik: X ' + titik.x + ', Z ' + titik.z : 'Belum ada titik. Ketuk denah di atas.'}</p>
           <button type="button" className="btn" onClick={() => { setMemilih(true); buka('peta'); }}>Pilih langsung di peta 3D</button>
-        </div>
-        <Form kelas="max-w-3xl grid-cols-2" lebar={{ judul: 'col-span-2', lokasi: 'col-span-2', ringkasan: 'col-span-2', kategori: 'col-span-2', nama: 'col-span-2' }} nilai={titik ? { x: String(titik.x), z: String(titik.z) } : undefined} onUbah={(k, v) => { if (k === 'x' || k === 'z') setTitik(t => ({ x: t?.x ?? 0, z: t?.z ?? 0, [k]: jepit(Number(v) || 0) })); }} fields={[['judul', 'Judul masalah'], ['lokasi', 'Lokasi'], ['ringkasan', 'Ringkasan'], ['kategori', 'Kategori'], ['sila', 'Sila'], ['urgensi', 'Urgensi'], ['nama', 'Nama pelapor'], ['x', 'Koordinat X (-6 sampai 6)'], ['z', 'Koordinat Z (-6 sampai 6)']]} submit="Kirim laporan" onValid={async d => {
+        </div> },
+          { judul: 'Siapa pelapornya?', ket: 'Nama disamarkan sebelum tampil.', kunci: ['nama'] },
+        ]} lebar={{ judul: 'col-span-2', lokasi: 'col-span-2', ringkasan: 'col-span-2', kategori: 'col-span-2', nama: 'col-span-2' }} nilai={titik ? { x: String(titik.x), z: String(titik.z) } : undefined} onUbah={(k, v) => { if (k === 'x' || k === 'z') setTitik(t => ({ x: t?.x ?? 0, z: t?.z ?? 0, [k]: jepit(Number(v) || 0) })); }} fields={[['judul', 'Judul masalah'], ['lokasi', 'Lokasi'], ['ringkasan', 'Ringkasan'], ['kategori', 'Kategori'], ['sila', 'Sila'], ['urgensi', 'Urgensi'], ['nama', 'Nama pelapor'], ['x', 'Koordinat X (-6 sampai 6)'], ['z', 'Koordinat Z (-6 sampai 6)']]} submit="Kirim laporan" onValid={async d => {
     const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'lapor', judul: d.judul, lokasi: d.lokasi, ringkasan: d.ringkasan, nama: d.nama, kategori: d.kategori, sila: d.sila, urgensi: d.urgensi, grid_x: d.x, grid_z: d.z, idempotency_key: (kunciLapor.current ||= crypto.randomUUID()) }) }).catch(() => null);
     if (r?.ok) { kunciLapor.current = ''; setPending(p => [...p, d.judul + ' (oleh ' + mask(d.nama) + ')']); setTitik(undefined); pesan('Laporan terkirim: ' + d.judul + '. Menunggu verifikasi pengurus.', true); }
     else return (await r?.json().catch(() => null))?.error ?? 'Gagal mengirim, coba lagi.';
@@ -327,7 +339,7 @@ export default function KawalApp() {
 }
 
 const OPSI: Record<string, string[]> = { kategori: KATEGORI, sila: ['1', '2', '3', '4', '5'], urgensi: ['rendah', 'sedang', 'mendesak'] };
-function Form({ fields, submit, onValid, nilai, onUbah, kelas, lebar }: { kelas?: string; lebar?: Record<string, string>; fields: [string, string][]; submit: string; onValid: (d: Record<string, string>) => Promise<string | void>; nilai?: Record<string, string>; onUbah?: (k: string, v: string) => void }) {
+function Form({ grup, fields, submit, onValid, nilai, onUbah, kelas, lebar }: { grup?: { judul: string; ket: string; kunci: string[]; isi?: React.ReactNode }[]; kelas?: string; lebar?: Record<string, string>; fields: [string, string][]; submit: string; onValid: (d: Record<string, string>) => Promise<string | void>; nilai?: Record<string, string>; onUbah?: (k: string, v: string) => void }) {
   const ref = useRef<HTMLFormElement>(null);
   const nx = nilai?.x, nz = nilai?.z;
   useEffect(() => { const f = ref.current; if (!f) return; ([['x', nx], ['z', nz]] as const).forEach(([k, v]) => { const el = f.elements.namedItem(k); if (v !== undefined && el instanceof HTMLInputElement && document.activeElement !== el) el.value = v; }); }, [nx, nz]);
@@ -354,7 +366,14 @@ function Form({ fields, submit, onValid, nilai, onUbah, kelas, lebar }: { kelas?
   };
   return <form ref={ref} noValidate onSubmit={send} className={'grid gap-3 ' + (kelas ?? 'max-w-md')}>
     <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px]" />
-    {fields.map(([k, t], idx) => <motion.label key={k} className={lebar?.[k]} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: idx * 0.04 }}>{t}{OPSI[k] ? <select name={k} defaultValue="" className="input" aria-invalid={!!err[k]}><option value="" disabled>Pilih</option>{OPSI[k].map(o => <option key={o}>{o}</option>)}</select> : <input name={k} type={k === 'tanggal' ? 'date' : k === 'kuota' ? 'number' : undefined} maxLength={k === 'ringkasan' ? 500 : k === 'nama' ? 60 : 100} className="input" aria-invalid={!!err[k]} onChange={e => onUbah?.(k, e.target.value)} />}{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</motion.label>)}
+    {(() => {
+      const satu = ([k, t]: [string, string], idx: number) => <motion.label key={k} className={lebar?.[k]} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: idx * 0.04 }}>{t}{OPSI[k] ? <select name={k} defaultValue="" className="input" aria-invalid={!!err[k]}><option value="" disabled>Pilih</option>{OPSI[k].map(o => <option key={o} value={o}>{k === 'sila' ? o + '. ' + SILA[Number(o) - 1] : o}</option>)}</select> : k === 'ringkasan' ? <textarea name={k} rows={4} maxLength={500} className="input py-2" aria-invalid={!!err[k]} /> : <input name={k} type={k === 'tanggal' ? 'date' : k === 'kuota' ? 'number' : undefined} maxLength={k === 'ringkasan' ? 500 : k === 'nama' ? 60 : 100} className="input" aria-invalid={!!err[k]} onChange={e => onUbah?.(k, e.target.value)} />}{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</motion.label>;
+      if (!grup) return fields.map(satu);
+      return grup.map((g, n) => <div key={g.judul} role="group" aria-labelledby={'grup-lapor-' + n} className="card [grid-column:1/-1]">
+        <div className="mb-4 flex items-center gap-3 border-b-[3px] border-[#18191B] pb-3"><span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--butter)] font-bold">{n + 1}</span><div><h3 id={'grup-lapor-' + n} className="font-display text-2xl">{g.judul}</h3><p className="text-sm opacity-70">{g.ket}</p></div></div>
+        <div className="grid grid-cols-2 gap-3">{g.isi}{g.kunci.flatMap(key => fields.filter(f => f[0] === key)).map(satu)}</div>
+      </div>);
+    })()}
     {galat && <p role="alert" className="text-[#9b1c1c] [grid-column:1/-1]">{galat}</p>}
     <button className="btn justify-center [grid-column:1/-1]" disabled={sibuk}>{sibuk ? 'Mengirim...' : submit}</button>
   </form>;
