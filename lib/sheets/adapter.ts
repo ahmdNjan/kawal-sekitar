@@ -52,10 +52,15 @@ export const append = (tab: Tab, row: (string | number)[]) => retry(() => api().
 }));
 const now = () => new Date().toISOString();
 
-async function pastikanKolom() {
+async function tambahJadwal(d: Record<string, string | number>) {
   const sid = env('GOOGLE_SHEET_ID');
-  const h = await retry(() => api().spreadsheets.values.get({ spreadsheetId: sid, range: 'jadwal_kerja_bakti!1:1' }));
-  if (!(h.data.values?.[0] ?? []).includes('pengusul_hash')) await retry(() => api().spreadsheets.values.update({ spreadsheetId: sid, range: 'jadwal_kerja_bakti!I1', valueInputOption: 'RAW', requestBody: { values: [['pengusul_hash']] } }));
+  const r = await retry(() => api().spreadsheets.values.get({ spreadsheetId: sid, range: 'jadwal_kerja_bakti!1:1' }));
+  const h = ((r.data.values?.[0] ?? []) as unknown[]).map(String);
+  if (!h.includes('pengusul_hash')) {
+    await retry(() => api().spreadsheets.values.update({ spreadsheetId: sid, range: 'jadwal_kerja_bakti!' + String.fromCharCode(65 + h.length) + '1', valueInputOption: 'RAW', requestBody: { values: [['pengusul_hash']] } }));
+    h.push('pengusul_hash');
+  }
+  await append('jadwal_kerja_bakti', h.map(k => d[k] ?? ''));
 }
 
 export const repo: KawalRepository = {
@@ -106,9 +111,8 @@ export const repo: KawalRepository = {
     if (menunggu.filter(r => r.pengusul_hash === pengusul).length >= 2) throw new AppError(429, 'Kamu sudah punya 2 usulan yang menunggu verifikasi. Tunggu pengurus memeriksanya.');
     if (menunggu.filter(r => r.laporan_id === d.laporan_id).length >= 3) throw new AppError(409, 'Laporan ini sudah punya 3 usulan yang menunggu verifikasi.');
     if (menunggu.length >= 30) throw new AppError(503, 'Antrean usulan sedang penuh, coba lagi nanti.');
-    await pastikanKolom();
     const id = 'J-' + randomUUID().slice(0, 8);
-    await append('jadwal_kerja_bakti', [id, d.laporan_id, 'Usulan: ' + lap.judul, d.tanggal, d.alat, d.kuota, 'buka', 'pending', pengusul]);
+    await tambahJadwal({ id, laporan_id: d.laporan_id, judul: 'Usulan: ' + lap.judul, tanggal: d.tanggal, alat: d.alat, kuota: d.kuota, status: 'buka', status_moderasi: 'pending', pengusul_hash: pengusul });
     return { id };
   },
   async catatProgres(secret, laporanId, status, catatan, alat) {

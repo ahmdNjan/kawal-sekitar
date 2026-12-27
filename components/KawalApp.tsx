@@ -8,8 +8,8 @@ import confetti from 'canvas-confetti';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { X, ThumbsUp, Users, Hammer, Search, Info, MessageCircle, Mail, Phone, MapPin, Share2, Map as IPeta, ListChecks as ILap, Activity, Megaphone, Bell as ILonceng } from 'lucide-react';
-import { AUDIT as AUDIT0, JADWAL as JADWAL0, KATEGORI, LAPORAN as LAPORAN0, SILA } from '@/data/mock';
-import type { Jadwal, Laporan, Layers, View } from '@/types/kawal';
+import { KATEGORI, SILA } from '@/data/mock';
+import type { Audit, Jadwal, Laporan, Layers, View } from '@/types/kawal';
 
 const Scene = dynamic(() => import('./KawalScene3D'), { ssr: false });
 const WARNA = ['#D8F23C', '#18191B', '#FF8A6B'];
@@ -33,7 +33,9 @@ const mask = (s: string) => s.trim().split(/\s+/).map(w => w[0] + '***').join(' 
 const fuzzy = (q: string, t: string) => { let i = 0; const s = q.toLowerCase().replace(/\s/g, ''); for (const c of t.toLowerCase()) if (c === s[i]) i++; return i === s.length; };
 
 export default function KawalApp() {
-  const [data, setData] = useState({ laporan: LAPORAN0, jadwal: JADWAL0, audit: AUDIT0 });
+  const [data, setData] = useState<{ laporan: Laporan[]; jadwal: Jadwal[]; audit: Audit[] }>({ laporan: [], jadwal: [], audit: [] });
+  const [muatan, setMuatan] = useState<'memuat' | 'ok' | 'lama' | 'gagal'>('memuat');
+  const kunciLapor = useRef('');
   const LAPORAN = data.laporan, JADWAL = data.jadwal, AUDIT = data.audit;
   const [hal, setHal] = useState<Hal>('peta');
   const [notif, setNotif] = useState<Notif[]>([]);
@@ -71,7 +73,7 @@ export default function KawalApp() {
     const url = location.origin;
     try { if (navigator.share) { await navigator.share({ title: INFO.nama, text: 'Peta aksi warga dan kerja bakti', url }); return; } await navigator.clipboard.writeText(url); pesan('Tautan disalin.'); } catch {}
   };
-  const muat = () => fetch('/api/kawal').then(r => (r.ok ? r.json() : Promise.reject())).then(d => { setData({ laporan: d.laporan, jadwal: d.jadwal, audit: d.audit }); sinkron(d); }).catch(() => {});
+  const muat = () => fetch('/api/kawal').then(r => (r.ok ? r.json() : Promise.reject())).then(d => { setData({ laporan: d.laporan, jadwal: d.jadwal, audit: d.audit }); sinkron(d); setMuatan(d.stale ? 'lama' : 'ok'); }).catch(() => setMuatan(m => (m === 'ok' || m === 'lama' ? 'lama' : 'gagal')));
   useEffect(() => { muat(); const t = setInterval(() => { if (document.visibilityState === 'visible') muat(); }, 60000); return () => clearInterval(t); }, []);
   const [view, setView] = useState<View>('3d');
   const [layers, setLayers] = useState<Layers>({ malam: false, banjir: true, akses: true, bakti: true });
@@ -157,6 +159,7 @@ export default function KawalApp() {
       <div role="tablist" aria-label="Info" className="chip-baris px-4 pt-3">{TAB_INFO.map(([id, t]) => <button key={id} role="tab" aria-selected={tabInfo === id} className="chip" onClick={() => setTabInfo(id)}>{t}</button>)}</div>
       <div role="tabpanel" className="info-isi max-h-[60svh] overflow-y-auto p-4">
         {tabInfo === 'kontak' && <div className="grid gap-3">
+          {!INFO.kontak.length && <p>Kontak pengurus belum diisi.</p>}
           {INFO.kontak.map(k => <div key={k.nama} className="info-kotak">
             <p className="font-display text-2xl">{k.nama}</p>{k.peran && <p>{k.peran}</p>}
             <div className="mt-2 flex flex-wrap gap-2">
@@ -177,10 +180,10 @@ export default function KawalApp() {
         </div>}
         {tabInfo === 'privasi' && <div className="grid gap-3">
           <p>Kami menyimpan sedikit data untuk menjalankan laporan dan kerja bakti.</p>
-          <ul><li>Laporan: judul, lokasi, ringkasan, titik peta, dan nama pelapor yang disamarkan.</li><li>Dukungan: kode acak turunan perangkat, bukan alamat IP asli.</li><li>Relawan: nama dan nomor HP yang disamarkan.</li><li>Di perangkatmu: riwayat dukungan dan notifikasi, tersimpan di browser.</li></ul>
-          <p>Data relawan dan laporan disimpan sekitar {INFO.simpan}, lalu dihapus oleh pengurus.</p>
+          <ul><li>Laporan: judul, lokasi, ringkasan, titik peta, dan nama pelapor yang disamarkan.</li><li>Dukungan: kode acak yang dibuat dari alamat IP. Alamat IP-nya tidak disimpan di Sheets.</li><li>Relawan: nama dan nomor HP yang disamarkan.</li><li>Di perangkatmu: riwayat dukungan dan notifikasi, tersimpan di browser.</li></ul>
+          <p>Data tidak terhapus otomatis. Pengurus menghapusnya secara manual.</p>
           <p><b>Minta hapus data:</b> {INFO.hapus}</p>
-          <p className="text-sm">Data disimpan di Google Sheets yang dikelola pengurus.</p>
+          <p className="text-sm">Data disimpan di Google Sheets pengurus, dengan salinan cadangan harian di Google Drive.</p>
         </div>}
         {tabInfo === 'kredit' && <div className="grid gap-4">
           <div><h3 className="font-display text-xl">Dibuat oleh</h3><ul>{INFO.pembuat.map(([n, p]) => <li key={n}><b>{n}</b>, {p}</li>)}</ul></div>
@@ -193,6 +196,7 @@ export default function KawalApp() {
       </div>
     </dialog>
     {toast && <div role="status" className="card fixed bottom-[88px] left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 border-[3px] border-[#18191B] shadow-[4px_4px_0_#18191B]">{toast}</div>}
+    {muatan !== 'ok' && <div role="status" className="card fixed left-1/2 top-[132px] z-30 w-[min(92vw,22rem)] -translate-x-1/2 border-[3px] border-[#18191B]">{muatan === 'memuat' ? 'Memuat laporan…' : muatan === 'lama' ? 'Gagal memperbarui. Data yang tampil mungkin sudah lama.' : 'Data laporan tidak bisa dimuat.'}{muatan !== 'memuat' && <button className="chip ml-2" onClick={muat}>Coba lagi</button>}</div>}
     <div aria-hidden className={`loader ${done ? 'loader-out' : ''}`}><span className="font-display loader-text">Kawal Sekitar</span></div>
 
     <section id="peta" className={`relative h-[100svh] ${layers.malam && !flat ? 'night' : ''} ${hal === 'peta' ? '' : 'hidden'}`}>
@@ -243,7 +247,7 @@ export default function KawalApp() {
           <div className="kartu-kepala"><span>{l.mendesak && l.status !== 'selesai' ? 'Mendesak' : l.status}</span><span>Sila {l.sila}</span></div>
           <div className="kartu-isi"><h3 className="font-display text-3xl">{l.judul}</h3><p className="font-label">{l.lokasi}</p><p>{l.ringkasan}</p>{btnSupport(l)}{l.status !== 'selesai' && <button className="btn" onClick={() => { setUsul(l); dlgUsul.current?.showModal(); }}><Hammer size={18} aria-hidden />Usulkan kerja bakti</button>}</div>
         </motion.li>)}</AnimatePresence></ul>
-        {!list.length && <p className="py-6">Tidak ada laporan yang cocok. Kurangi filter atau ubah kata pencarian.</p>}
+        {!list.length && (muatan === 'ok' || muatan === 'lama') && <p className="py-6">Tidak ada laporan yang cocok. Kurangi filter atau ubah kata pencarian.</p>}
       </section>
 
       <section id="bakti" className={hal === 'bakti' ? 'halaman-masuk' : 'hidden'}><motion.h2 className="title" initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>Agenda kerja bakti</motion.h2>
@@ -256,7 +260,7 @@ export default function KawalApp() {
     if (!job) return;
     const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'relawan', jadwal_id: job.id, nama: d.nama, hp: d.hp }) }).catch(() => null);
     if (r?.ok) { setJoined(s => [...new Set([...s, job.id])]); muat(); dlg.current?.close(); pesan('Pendaftaran relawan berhasil: ' + job.judul, true); pesta(); }
-    else { dlg.current?.close(); pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mendaftar, coba lagi.'); }
+    else return (await r?.json().catch(() => null))?.error ?? 'Gagal mendaftar, coba lagi.';
   }} />
           <button className="chip mt-2" onClick={() => dlg.current?.close()}>Batal</button>
         </dialog>
@@ -275,7 +279,7 @@ export default function KawalApp() {
               if (!usul) return;
               const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'usul_bakti', laporan_id: usul.id, tanggal: d.tanggal, alat: d.alat, kuota: d.kuota, nama: d.nama }) }).catch(() => null);
               if (r?.ok) { dlgUsul.current?.close(); pesan('Usulan terkirim. Tayang di agenda setelah diverifikasi pengurus.', true); }
-              else { dlgUsul.current?.close(); pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim usulan, coba lagi.'); }
+              else return (await r?.json().catch(() => null))?.error ?? 'Gagal mengirim usulan, coba lagi.';
             }} />
             <button className="chip mt-2" onClick={() => dlgUsul.current?.close()}>Batal</button>
           </div>
@@ -303,9 +307,9 @@ export default function KawalApp() {
           <button type="button" className="btn" onClick={() => { setMemilih(true); buka('peta'); }}>Pilih langsung di peta 3D</button>
         </div>
         <Form kelas="max-w-3xl grid-cols-2" lebar={{ judul: 'col-span-2', lokasi: 'col-span-2', ringkasan: 'col-span-2', kategori: 'col-span-2', nama: 'col-span-2' }} nilai={titik ? { x: String(titik.x), z: String(titik.z) } : undefined} onUbah={(k, v) => { if (k === 'x' || k === 'z') setTitik(t => ({ x: t?.x ?? 0, z: t?.z ?? 0, [k]: jepit(Number(v) || 0) })); }} fields={[['judul', 'Judul masalah'], ['lokasi', 'Lokasi'], ['ringkasan', 'Ringkasan'], ['kategori', 'Kategori'], ['sila', 'Sila'], ['urgensi', 'Urgensi'], ['nama', 'Nama pelapor'], ['x', 'Koordinat X (-6 sampai 6)'], ['z', 'Koordinat Z (-6 sampai 6)']]} submit="Kirim laporan" onValid={async d => {
-    const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'lapor', judul: d.judul, lokasi: d.lokasi, ringkasan: d.ringkasan, nama: d.nama, kategori: d.kategori, sila: d.sila, urgensi: d.urgensi, grid_x: d.x, grid_z: d.z, idempotency_key: crypto.randomUUID() }) }).catch(() => null);
-    if (r?.ok) { setPending(p => [...p, d.judul + ' (oleh ' + mask(d.nama) + ')']); setTitik(undefined); pesan('Laporan terkirim: ' + d.judul + '. Menunggu verifikasi pengurus.', true); }
-    else pesan((await r?.json().catch(() => null))?.error ?? 'Gagal mengirim, coba lagi.');
+    const r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'lapor', judul: d.judul, lokasi: d.lokasi, ringkasan: d.ringkasan, nama: d.nama, kategori: d.kategori, sila: d.sila, urgensi: d.urgensi, grid_x: d.x, grid_z: d.z, idempotency_key: (kunciLapor.current ||= crypto.randomUUID()) }) }).catch(() => null);
+    if (r?.ok) { kunciLapor.current = ''; setPending(p => [...p, d.judul + ' (oleh ' + mask(d.nama) + ')']); setTitik(undefined); pesan('Laporan terkirim: ' + d.judul + '. Menunggu verifikasi pengurus.', true); }
+    else return (await r?.json().catch(() => null))?.error ?? 'Gagal mengirim, coba lagi.';
   }} />
         <ul aria-live="polite">{pending.map((p, i) => <li key={i} className="py-2">Menunggu verifikasi: {p}</li>)}</ul>
       </section>
@@ -323,12 +327,13 @@ export default function KawalApp() {
 }
 
 const OPSI: Record<string, string[]> = { kategori: KATEGORI, sila: ['1', '2', '3', '4', '5'], urgensi: ['rendah', 'sedang', 'mendesak'] };
-function Form({ fields, submit, onValid, nilai, onUbah, kelas, lebar }: { kelas?: string; lebar?: Record<string, string>; fields: [string, string][]; submit: string; onValid: (d: Record<string, string>) => void; nilai?: Record<string, string>; onUbah?: (k: string, v: string) => void }) {
+function Form({ fields, submit, onValid, nilai, onUbah, kelas, lebar }: { kelas?: string; lebar?: Record<string, string>; fields: [string, string][]; submit: string; onValid: (d: Record<string, string>) => Promise<string | void>; nilai?: Record<string, string>; onUbah?: (k: string, v: string) => void }) {
   const ref = useRef<HTMLFormElement>(null);
   const nx = nilai?.x, nz = nilai?.z;
   useEffect(() => { const f = ref.current; if (!f) return; ([['x', nx], ['z', nz]] as const).forEach(([k, v]) => { const el = f.elements.namedItem(k); if (v !== undefined && el instanceof HTMLInputElement && document.activeElement !== el) el.value = v; }); }, [nx, nz]);
   const [err, setErr] = useState<Record<string, string>>({});
   const [sibuk, setSibuk] = useState(false);
+  const [galat, setGalat] = useState('');
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -338,17 +343,19 @@ function Form({ fields, submit, onValid, nilai, onUbah, kelas, lebar }: { kelas?
     fields.forEach(([k, t]) => {
       const v = (d[k] ?? '').trim();
       if (!v) bad[k] = `${t} wajib diisi.`;
+      else if (['judul', 'lokasi', 'ringkasan', 'nama', 'alat'].includes(k) && v.length < 3) bad[k] = `${t} minimal 3 karakter.`;
       else if (k === 'hp' && !/^(\+62|0)\d{8,13}$/.test(v)) bad[k] = 'Gunakan format 08xx atau +62.';
       else if ((k === 'x' || k === 'z') && !(Math.abs(Number(v)) <= 6)) bad[k] = 'Isi angka -6 sampai 6.';
       else if (k === 'tanggal' && v < new Date().toISOString().slice(0, 10)) bad[k] = 'Pilih hari ini atau setelahnya.';
       else if (k === 'kuota' && !(Number(v) >= 3 && Number(v) <= 100)) bad[k] = 'Isi angka 3 sampai 100.';
     });
     setErr(bad);
-    if (!Object.keys(bad).length) { setSibuk(true); Promise.resolve(onValid(d)).finally(() => setSibuk(false)); form.reset(); }
+    if (!Object.keys(bad).length) { setSibuk(true); setGalat(''); onValid(d).then(g => { if (g) setGalat(g); else form.reset(); }).finally(() => setSibuk(false)); }
   };
   return <form ref={ref} noValidate onSubmit={send} className={'grid gap-3 ' + (kelas ?? 'max-w-md')}>
     <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px]" />
-    {fields.map(([k, t], idx) => <motion.label key={k} className={lebar?.[k]} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: idx * 0.04 }}>{t}{OPSI[k] ? <select name={k} defaultValue="" className="input" aria-invalid={!!err[k]}><option value="" disabled>Pilih</option>{OPSI[k].map(o => <option key={o}>{o}</option>)}</select> : <input name={k} type={k === 'tanggal' ? 'date' : k === 'kuota' ? 'number' : undefined} maxLength={100} className="input" aria-invalid={!!err[k]} onChange={e => onUbah?.(k, e.target.value)} />}{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</motion.label>)}
+    {fields.map(([k, t], idx) => <motion.label key={k} className={lebar?.[k]} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: idx * 0.04 }}>{t}{OPSI[k] ? <select name={k} defaultValue="" className="input" aria-invalid={!!err[k]}><option value="" disabled>Pilih</option>{OPSI[k].map(o => <option key={o}>{o}</option>)}</select> : <input name={k} type={k === 'tanggal' ? 'date' : k === 'kuota' ? 'number' : undefined} maxLength={k === 'ringkasan' ? 500 : k === 'nama' ? 60 : 100} className="input" aria-invalid={!!err[k]} onChange={e => onUbah?.(k, e.target.value)} />}{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</motion.label>)}
+    {galat && <p role="alert" className="text-[#9b1c1c] [grid-column:1/-1]">{galat}</p>}
     <button className="btn justify-center [grid-column:1/-1]" disabled={sibuk}>{sibuk ? 'Mengirim...' : submit}</button>
   </form>;
 }
