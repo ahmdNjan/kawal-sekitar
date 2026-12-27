@@ -19,15 +19,15 @@ export interface KawalRepository {
 }
 export class AppError extends Error { constructor(public status: number, message: string) { super(message); } }
 
-const env = (k: string) => { const v = process.env[k]; if (!v) throw new Error(`Env ${k} belum diisi`); return v; };
+export const env = (k: string) => { const v = process.env[k]; if (!v) throw new Error(`Env ${k} belum diisi`); return v; };
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 let client: sheets_v4.Sheets | undefined;
-const api = () => client ??= sheets({ version: 'v4', auth: new auth.GoogleAuth({
+export const api = () => client ??= sheets({ version: 'v4', auth: new auth.GoogleAuth({
   credentials: { client_email: env('GOOGLE_SERVICE_ACCOUNT_EMAIL'), private_key: env('GOOGLE_PRIVATE_KEY').replace(/\\n/g, '\n') },
   scopes: ['https://www.googleapis.com/auth/spreadsheets'],
 }) });
 
-async function retry<T>(fn: () => Promise<T>, max = 4): Promise<T> {
+export async function retry<T>(fn: () => Promise<T>, max = 4): Promise<T> {
   for (let i = 0; ; i++) {
     try { return await fn(); } catch (e) {
       const code = Number((e as { status?: number; code?: number }).status ?? (e as { code?: number }).code);
@@ -47,7 +47,7 @@ async function read(tabs: readonly Tab[]): Promise<Db> {
   return db;
 }
 
-const append = (tab: Tab, row: (string | number)[]) => retry(() => api().spreadsheets.values.append({
+export const append = (tab: Tab, row: (string | number)[]) => retry(() => api().spreadsheets.values.append({
   spreadsheetId: env('GOOGLE_SHEET_ID'), range: `${tab}!A1`, valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS', requestBody: { values: [row.map(amanSel)] },
 }));
 const now = () => new Date().toISOString();
