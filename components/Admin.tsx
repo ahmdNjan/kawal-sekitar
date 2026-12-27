@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Activity, Check, Clock, Hammer, ListChecks, LogOut, MapPin, Search, X } from 'lucide-react';
 
 type Peran = 'moderator' | 'sekdes';
@@ -65,7 +65,7 @@ export default function Admin() {
         <div className="flex items-center gap-2 lg:hidden"><span className="text-sm text-slate-600">{d.sesi.nama}</span><button onClick={keluar} aria-label="Keluar" className={'grid size-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 ' + fokus}><LogOut size={18} aria-hidden /></button></div>
         <p className="hidden text-sm text-slate-500 lg:block">{tugas > 0 ? tugas + ' menunggu tindakan Anda' : 'Tidak ada tugas tertunda'}</p>
       </header>
-      <main className="mx-auto max-w-5xl p-4 lg:p-8">
+      <main className={'mx-auto p-4 lg:p-8 ' + (tampil === 'penanganan' ? 'max-w-7xl' : 'max-w-5xl')}>
         {tampil === 'ringkasan' && <Ringkasan d={d} tugas={tugas} buka={setTampil} />}
         {tampil === 'antrean' && <Antrean d={d} butuh={butuh} kirim={kirim} />}
         {tampil === 'penanganan' && <Penanganan d={d} kirim={kirim} />}
@@ -171,28 +171,103 @@ function Kartu({ b, objek, peran, kirim }: { b: Baris; objek: Objek; peran: Pera
   </article>;
 }
 
+const URUT_URGENSI: Record<string, number> = { rendah: 1, sedang: 2, mendesak: 3 };
+const URUT_STATUS: Record<string, number> = { menunggu: 1, diproses: 2, selesai: 3 };
+type Kolom = 'judul' | 'urgensi' | 'created_at' | 'dukungan' | 'status_penanganan';
+const umur = (v: unknown) => { const t = +new Date(s(v)); return isNaN(t) ? '' : Math.max(0, Math.floor((Date.now() - t) / 864e5)) + ' hari lalu'; };
+const tgl = (v: unknown) => { const d = new Date(s(v)); return isNaN(+d) ? s(v) : d.toLocaleDateString('id-ID', { dateStyle: 'medium' }); };
+const sel = (v: unknown) => { const x = s(v); return '"' + (/^[=+\-@\t\r]/.test(x) ? "'" + x : x).replace(/"/g, '""') + '"'; };
+
 function Penanganan({ d, kirim }: { d: Data; kirim: Kirim }) {
-  const [cari, setCari] = useState('');
-  const tayang = d.laporan.filter(r => r.status_moderasi === 'approved' && (s(r.judul) + s(r.lokasi)).toLowerCase().includes(cari.toLowerCase())).reverse();
-  return <div className="grid gap-4">
-    <label className="relative block"><span className="sr-only">Cari laporan tayang</span><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden /><input value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari laporan tayang" className={isian + ' !mt-0 pl-9'} /></label>
-    <p className="text-sm text-slate-600">Perubahan status langsung tampil di web dan masuk ke linimasa progres publik. Tulis catatan yang jelas untuk warga.</p>
-    {tayang.length ? <ul className="grid gap-4">{tayang.map(r => <li key={s(r.id)}><Ubah r={r} kirim={kirim} /></li>)}</ul> : <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">Belum ada laporan yang tayang.</p>}
+  const [cari, setCari] = useState(''), [status, setStatus] = useState(''), [kategori, setKategori] = useState('');
+  const [urut, setUrut] = useState<{ k: Kolom; naik: boolean }>({ k: 'created_at', naik: false });
+  const [hal, setHal] = useState(1), [per, setPer] = useState(10), [pilih, setPilih] = useState('');
+
+  const tayang = d.laporan.filter(r => r.status_moderasi === 'approved');
+  // d.audit sudah berurutan dari yang terbaru
+  const riwayat = (id: unknown) => d.audit.filter(a => s(a.laporan_id) === s(id));
+  const nilai = (r: Baris, k: Kolom) => k === 'urgensi' ? URUT_URGENSI[s(r[k])] ?? 0 : k === 'status_penanganan' ? URUT_STATUS[s(r[k])] ?? 0 : k === 'dukungan' ? Number(r[k] ?? 0) : s(r[k]).toLowerCase();
+  const hasil = tayang
+    .filter(r => (!status || r.status_penanganan === status) && (!kategori || r.kategori === kategori) && [r.id, r.judul, r.lokasi, r.pelapor].map(s).join(' ').toLowerCase().includes(cari.trim().toLowerCase()))
+    .sort((a, b) => { const x = nilai(a, urut.k), y = nilai(b, urut.k); return (x < y ? -1 : x > y ? 1 : 0) * (urut.naik ? 1 : -1); });
+  const jumlahHal = Math.max(1, Math.ceil(hasil.length / per));
+  const kini = Math.min(hal, jumlahHal);
+  const tampil = hasil.slice((kini - 1) * per, kini * per);
+  const dipilih = tayang.find(r => s(r.id) === pilih);
+  const daftarKategori = [...new Set(tayang.map(r => s(r.kategori)))].sort();
+
+  const unduh = () => {
+    const kepala = ['ID', 'Judul', 'Lokasi', 'Kategori', 'Urgensi', 'Status', 'Dukungan', 'Pelapor', 'Tanggal lapor', 'Catatan terakhir', 'Alat atau bahan', 'Diperbarui'];
+    const baris = hasil.map(r => { const a = riwayat(r.id)[0]; return [r.id, r.judul, r.lokasi, r.kategori, r.urgensi, r.status_penanganan, r.dukungan, r.pelapor, r.created_at, a?.catatan, a?.alat_material, a?.created_at]; });
+    const url = URL.createObjectURL(new Blob(['\ufeff' + [kepala, ...baris].map(b => b.map(sel).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'penanganan-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const Th = ({ k, children }: { k: Kolom; children: ReactNode }) => <th scope="col" aria-sort={urut.k === k ? (urut.naik ? 'ascending' : 'descending') : 'none'} className="px-3 py-1 text-left font-semibold">
+    <button onClick={() => { setUrut({ k, naik: urut.k === k ? !urut.naik : k === 'judul' }); setHal(1); }} className={'inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded ' + fokus}>{children}<span aria-hidden className="text-slate-400">{urut.k === k ? (urut.naik ? '↑' : '↓') : '↕'}</span></button></th>;
+
+  return <div className="grid min-w-0 gap-4">
+    <div role="group" aria-label="Saring status" className="flex flex-wrap gap-1 rounded-xl bg-slate-200 p-1 sm:justify-self-start">
+      {['', 'menunggu', 'diproses', 'selesai'].map(v => <button key={v} aria-pressed={status === v} onClick={() => { setStatus(v); setHal(1); }} className={'min-h-10 flex-1 rounded-lg px-3 text-sm font-semibold capitalize ' + fokus + (status === v ? ' bg-white shadow-sm' : ' text-slate-600')}>{v || 'Semua'} ({tayang.filter(r => !v || r.status_penanganan === v).length})</button>)}
+    </div>
+    <div className="flex flex-wrap items-end gap-3">
+      <label className="relative min-w-48 flex-1"><span className="sr-only">Cari laporan</span><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden /><input value={cari} onChange={e => { setCari(e.target.value); setHal(1); }} placeholder="Cari ID, judul, lokasi, atau pelapor" className={isian + ' !mt-0 pl-9'} /></label>
+      <select aria-label="Saring kategori" value={kategori} onChange={e => { setKategori(e.target.value); setHal(1); }} className={isian + ' !mt-0 !w-auto'}><option value="">Semua kategori</option>{daftarKategori.map(k => <option key={k}>{k}</option>)}</select>
+      <button onClick={unduh} disabled={!hasil.length} className={tombol + ' border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}>Unduh CSV</button>
+    </div>
+    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <table className="w-full min-w-[60rem] text-sm">
+        <caption className="sr-only">Daftar penanganan laporan yang tayang</caption>
+        <thead className="border-b border-slate-200 bg-slate-100 text-slate-700"><tr>
+          <Th k="judul">Laporan</Th><th scope="col" className="px-3 text-left font-semibold">Kategori</th><Th k="urgensi">Urgensi</Th><Th k="created_at">Dilaporkan</Th><Th k="dukungan">Dukungan</Th><Th k="status_penanganan">Status</Th><th scope="col" className="px-3 text-left font-semibold">Tindak lanjut terakhir</th><th scope="col" className="px-3 text-right font-semibold">Aksi</th>
+        </tr></thead>
+        <tbody className="divide-y divide-slate-100">
+          {tampil.map(r => { const a = riwayat(r.id)[0]; return <tr key={s(r.id)} className="align-top hover:bg-slate-50">
+            <th scope="row" className="sticky left-0 w-48 min-w-48 max-w-48 bg-white px-3 py-3 text-left font-normal shadow-[1px_0_0_#e2e8f0]"><p className="break-words font-semibold">{s(r.judul)}</p><p className="break-words text-slate-600">{s(r.lokasi)}</p><p className="font-mono text-xs text-slate-500">{s(r.id)}</p></th>
+            <td className="px-3 py-3">{s(r.kategori)}</td>
+            <td className="px-3 py-3"><Lencana k={r.urgensi === 'mendesak' ? 'mendesak' : 'netral'}>{s(r.urgensi)}</Lencana></td>
+            <td className="whitespace-nowrap px-3 py-3">{tgl(r.created_at)}<p className="text-xs text-slate-500">{umur(r.created_at)}</p></td>
+            <td className="px-3 py-3 tabular-nums">{s(r.dukungan ?? 0)}</td>
+            <td className="px-3 py-3"><Lencana k={s(r.status_penanganan)}>{s(r.status_penanganan)}</Lencana></td>
+            <td className="max-w-56 px-3 py-3">{a ? <><p className="line-clamp-2 break-words">{s(a.catatan)}</p><p className="text-xs text-slate-500">{waktu(a.created_at)}</p></> : <span className="text-slate-500">Belum ada</span>}</td>
+            <td className="px-3 py-3 text-right"><button onClick={() => setPilih(s(r.id))} aria-label={'Kelola ' + s(r.judul)} className={tombol + ' bg-indigo-600 text-white hover:bg-indigo-700'}>Kelola</button></td>
+          </tr>; })}
+          {!tampil.length && <tr><td colSpan={8} className="p-10 text-slate-500">{tayang.length ? 'Tidak ada laporan yang cocok. Ubah pencarian atau saringan.' : 'Belum ada laporan yang tayang.'}</td></tr>}
+        </tbody>
+      </table>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
+      <p aria-live="polite">{hasil.length ? (kini - 1) * per + 1 : 0}–{Math.min(kini * per, hasil.length)} dari {hasil.length} laporan</p>
+      <div className="flex items-center gap-2">
+        <select aria-label="Baris per halaman" value={per} onChange={e => { setPer(Number(e.target.value)); setHal(1); }} className={isian + ' !mt-0 !w-auto'}>{[10, 25, 50].map(n => <option key={n} value={n}>{n} baris</option>)}</select>
+        <button onClick={() => setHal(kini - 1)} disabled={kini <= 1} className={tombol + ' border border-slate-300 bg-white'}>Sebelumnya</button>
+        <span className="tabular-nums">{kini}/{jumlahHal}</span>
+        <button onClick={() => setHal(kini + 1)} disabled={kini >= jumlahHal} className={tombol + ' border border-slate-300 bg-white'}>Berikutnya</button>
+      </div>
+    </div>
+    {dipilih && <Ubah key={pilih} r={dipilih} riwayat={riwayat(pilih)} kirim={kirim} tutup={() => setPilih('')} />}
   </div>;
 }
-function Ubah({ r, kirim }: { r: Baris; kirim: Kirim }) {
-  const [st, setSt] = useState(s(r.status_penanganan)), [cat, setCat] = useState(''), [alat, setAlat] = useState(''), [sibuk, setSibuk] = useState(false);
-  const simpan = async (e: FormEvent) => { e.preventDefault(); setSibuk(true); if (await kirim({ aksi: 'status', id: s(r.id), status: st, catatan: cat, alat })) { setCat(''); setAlat(''); } setSibuk(false); };
-  return <form onSubmit={simpan} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-5">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{s(r.judul)}</h2><Lencana k={s(r.status_penanganan)}>{s(r.status_penanganan)}</Lencana></div>
-    <p className="text-sm text-slate-600">{s(r.lokasi)} · {s(r.kategori)}</p>
-    <div className="mt-3 grid gap-3 lg:grid-cols-[10rem_1fr_1fr_auto] lg:items-end">
+
+function Ubah({ r, riwayat, kirim, tutup }: { r: Baris; riwayat: Baris[]; kirim: Kirim; tutup: () => void }) {
+  const [st, setSt] = useState(s(r.status_penanganan)), [cat, setCat] = useState(''), [alat, setAlat] = useState(''), [sibuk, setSibuk] = useState(false), [gagal, setGagal] = useState(false);
+  const dlg = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (!dlg.current?.open) dlg.current?.showModal(); }, []);
+  const simpan = async (e: FormEvent) => { e.preventDefault(); setSibuk(true); setGagal(false); if (await kirim({ aksi: 'status', id: s(r.id), status: st, catatan: cat, alat })) tutup(); else { setGagal(true); setSibuk(false); } };
+  return <dialog ref={dlg} onClose={tutup} aria-labelledby="judul-kelola" className="m-auto max-h-[90svh] w-[min(94vw,36rem)] overflow-y-auto rounded-2xl bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-900/60">
+    <div className="flex items-start justify-between gap-3"><h2 id="judul-kelola" className="text-lg font-bold">{s(r.judul)}</h2><button type="button" onClick={tutup} aria-label="Tutup" className={'grid size-11 shrink-0 place-items-center rounded-lg hover:bg-slate-100 ' + fokus}><X size={18} aria-hidden /></button></div>
+    <p className="flex items-center gap-1 text-sm text-slate-600"><MapPin size={14} aria-hidden />{s(r.lokasi)}, titik {s(r.grid_x)} / {s(r.grid_z)}</p>
+    <p className="mt-2 text-sm leading-relaxed">{s(r.ringkasan)}</p>
+    <p className="mt-2 text-xs text-slate-500">Pelapor: {s(r.pelapor)}. Sila {s(r.sila)}.</p>
+    <form onSubmit={simpan} className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-3">
       <label className="text-sm font-medium">Status baru<select value={st} onChange={e => setSt(e.target.value)} className={isian}><option value="menunggu">Menunggu</option><option value="diproses">Diproses</option><option value="selesai">Selesai</option></select></label>
-      <label className="text-sm font-medium">Catatan untuk warga<input value={cat} onChange={e => setCat(e.target.value)} maxLength={300} required minLength={3} className={isian} /></label>
+      <label className="text-sm font-medium">Catatan untuk warga (tampil di web)<textarea value={cat} onChange={e => setCat(e.target.value)} required minLength={3} maxLength={300} rows={2} className={isian + ' py-2'} /></label>
       <label className="text-sm font-medium">Alat atau bahan (opsional)<input value={alat} onChange={e => setAlat(e.target.value)} maxLength={200} className={isian} /></label>
-      <button disabled={sibuk || st === s(r.status_penanganan)} className={tombol + ' bg-indigo-600 text-white hover:bg-indigo-700'}>{sibuk ? 'Menyimpan…' : 'Simpan'}</button>
-    </div>
-  </form>;
+      {gagal && <p role="alert" className="text-sm text-rose-700">Status belum tersimpan. Periksa koneksi atau muat ulang halaman, lalu coba lagi.</p>}
+      <button disabled={sibuk || st === s(r.status_penanganan)} className={tombol + ' bg-indigo-600 text-white hover:bg-indigo-700'}>{sibuk ? 'Menyimpan…' : 'Simpan status'}</button>
+    </form>
+    <h3 className="mt-5 font-semibold">Riwayat penanganan</h3>
+    {riwayat.length ? <ol className="mt-2">{riwayat.map(a => <li key={s(a.id)} className="border-l-2 border-indigo-200 pb-3 pl-4 text-sm"><Lencana k={s(a.status_penanganan)}>{s(a.status_penanganan)}</Lencana><p className="mt-1">{s(a.catatan)}</p><p className="text-xs text-slate-500">{s(a.aktor)}, {waktu(a.created_at)}. Alat: {s(a.alat_material) || '-'}</p></li>)}</ol> : <p className="mt-2 text-sm text-slate-500">Belum ada riwayat.</p>}
+  </dialog>;
 }
 
 function Aktivitas({ d }: { d: Data }) {

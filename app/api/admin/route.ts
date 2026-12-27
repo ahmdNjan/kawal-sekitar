@@ -27,9 +27,10 @@ export async function GET() {
     const s = await sesiSaatIni();
     if (!s) return Response.json({ error: 'Belum masuk' }, { status: 401, ...NS });
     const [db, log] = await Promise.all([repo.readAll(), bacaLog()]);
-    const relawan = unik(db.relawan_log);
+    const relawan = unik(db.relawan_log), dukung = unik(db.dukungan_log);
+    const laporan = db.laporan_masalah.map(l => ({ ...l, dukungan: Number(l.dukungan_awal || 0) + dukung.filter(x => x.laporan_id === l.id).length } as Record<string, string | number>));
     const jadwal = db.jadwal_kerja_bakti.map(j => { const x: Record<string, string | number> = { ...j, terisi: relawan.filter(r => r.jadwal_id === j.id).length }; delete x.pengusul_hash; return x; });
-    return Response.json({ sesi: s, laporan: db.laporan_masalah, jadwal, audit: db.audit_progres_log.slice(-30).reverse(), log }, NS);
+    return Response.json({ sesi: s, laporan, jadwal, audit: [...db.audit_progres_log].reverse(), log }, NS);
   });
 }
 
