@@ -1,7 +1,8 @@
 'use client';
 import { useState as pakaiState, useEffect as pakaiEfek } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { LocateFixed, Minus, Plus, RotateCcw, RotateCw, Square } from 'lucide-react';
+import { Html, MapControls } from '@react-three/drei';
 import { useLayoutEffect, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import type { Laporan, Layers, View } from '@/types/kawal';
@@ -45,17 +46,45 @@ function Model({ onSiap, onPick }: { onSiap: (t: Tinggi) => void; onPick?: (x: n
                           return <group ref={ref} scale={s} position={pos} onClick={e => { e.stopPropagation(); if (e.delta < 5) onPick?.(e.point.x, e.point.z); }}><primitive object={scene} /></group>;
                           }
 
-function Rig({ selected, view, scroll, reduced }: Pick<SceneProps, 'selected' | 'view' | 'scroll' | 'reduced'>) {
-  const goal = useRef(new THREE.Vector3()), look = useRef(new THREE.Vector3()), aim = useRef(new THREE.Vector3());
-  useFrame(({ camera, clock }, dt) => {
-    const x = selected?.grid_x ?? 0, z = selected?.grid_z ?? 0, d = selected ? 0.6 : 1;
-    const sway = reduced || selected ? 0 : Math.sin(clock.elapsedTime * 0.15) * 1.2;
-    goal.current.set(x + 9 * d + sway, (view === 'sila' ? 14 : 9) * d + scroll.current * 5, z + 11 * d);
-    aim.current.set(x, 0, z);
-    const k = reduced ? 1 : 1 - Math.exp(-4 * dt);
-    camera.position.lerp(goal.current, k); look.current.lerp(aim.current, k); camera.lookAt(look.current);
+type Aksi = 'dekat' | 'jauh' | 'kiri' | 'kanan' | 'atas' | 'awal';
+const TOMBOL = [['dekat', 'Perbesar', Plus], ['jauh', 'Perkecil', Minus], ['kiri', 'Putar ke kiri', RotateCcw], ['kanan', 'Putar ke kanan', RotateCw], ['atas', 'Lihat dari atas', Square], ['awal', 'Kembali ke awal', LocateFixed]] as const;
+
+function Kendali({ selected, view, reduced, perintah }: Pick<SceneProps, 'selected' | 'view' | 'reduced'> & { perintah: { aksi: Aksi; n: number } }) {
+  const ref = useRef<any>(null);
+  const tujuan = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  const camera = useThree(s => s.camera);
+  const terbang = (x: number, z: number, d: number) => { tujuan.current = { target: new THREE.Vector3(x, 0, z), pos: new THREE.Vector3(x + 9 * d, (view === 'sila' ? 14 : 9) * d, z + 11 * d) }; };
+
+  pakaiEfek(() => { if (selected) terbang(selected.grid_x, selected.grid_z, 0.6); }, [selected?.id]);
+  pakaiEfek(() => { terbang(0, 0, 1); }, [view]);
+  pakaiEfek(() => {
+    const c = ref.current; if (!perintah.n || !c) return;
+    const a = perintah.aksi;
+    if (a === 'awal') { terbang(0, 0, 1); return; }
+    const target = c.target.clone();
+    const b = new THREE.Spherical().setFromVector3(camera.position.clone().sub(target));
+    if (a === 'dekat') b.radius = Math.max(5, b.radius * 0.75);
+    if (a === 'jauh') b.radius = Math.min(32, b.radius * 1.33);
+    if (a === 'kiri') b.theta -= Math.PI / 4;
+    if (a === 'kanan') b.theta += Math.PI / 4;
+    if (a === 'atas') b.phi = 0.01;
+    tujuan.current = { target, pos: new THREE.Vector3().setFromSpherical(b).add(target) };
+  }, [perintah.n]);
+
+  useFrame((_, dt) => {
+    const c = ref.current, g = tujuan.current; if (!c || !g) return;
+    const k = reduced ? 1 : 1 - Math.exp(-8 * dt);
+    camera.position.lerp(g.pos, k); c.target.lerp(g.target, k); c.update();
+    if (camera.position.distanceTo(g.pos) < 0.05) tujuan.current = null;
   });
-  return null;
+  // batasi geseran agar peta tidak hilang dari layar
+  const jaga = () => {
+    const c = ref.current; if (!c) return;
+    const x = THREE.MathUtils.clamp(c.target.x, -7, 7), z = THREE.MathUtils.clamp(c.target.z, -7, 7);
+    camera.position.x += x - c.target.x; camera.position.z += z - c.target.z;
+    c.target.x = x; c.target.z = z;
+  };
+  return <MapControls ref={ref} minDistance={5} maxDistance={32} maxPolarAngle={1.3} onStart={() => { tujuan.current = null; }} onChange={jaga} />;
 }
 
 export default function KawalScene3D(p: SceneProps) {
@@ -64,7 +93,8 @@ export default function KawalScene3D(p: SceneProps) {
   pakaiEfek(() => { hidup.current = true; return () => { hidup.current = false; }; }, []);
   const [t, setT] = pakaiState<{ y: Tinggi }>({ y: () => 0 });
   const [siap] = pakaiState(() => (y: Tinggi) => setT({ y }));
-  return <Canvas frameloop={p.aktif === false ? 'never' : 'always'} dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 68 : 40 }}
+  const [perintah, setPerintah] = pakaiState<{ aksi: Aksi; n: number }>({ aksi: 'awal', n: 0 });
+  return <div className="relative size-full"><Canvas frameloop={p.aktif === false ? 'never' : 'always'} dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 68 : 40 }}
     onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (hidup.current) p.onLost?.(); }); p.onReady(); }}>
     <color attach="background" args={[l.malam ? '#18191B' : '#E8E5DB']} />
     <hemisphereLight args={['#ffffff', '#8a8778', l.malam ? 0.35 : 1.3]} />
@@ -86,6 +116,10 @@ export default function KawalScene3D(p: SceneProps) {
       </Html>;
     })}
     {p.titik && <mesh position={[p.titik.x, t.y(p.titik.x, p.titik.z) + 0.7, p.titik.z]} rotation-x={Math.PI}><coneGeometry args={[0.4, 1.4, 4]} /><meshBasicMaterial color="#D8F23C" /></mesh>}
-    <Rig selected={p.selected} view={p.view} scroll={p.scroll} reduced={p.reduced} />
-  </Canvas>;
+    <Kendali selected={p.selected} view={p.view} reduced={p.reduced} perintah={perintah} />
+  </Canvas>
+  <div role="group" aria-label="Kontrol peta" className="absolute right-3 top-[132px] z-10 flex flex-col gap-1.5">
+    {TOMBOL.map(([aksi, nama, Ikon]) => <button key={aksi} type="button" aria-label={nama} title={nama} onClick={() => setPerintah(x => ({ aksi, n: x.n + 1 }))} className="grid size-11 place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--cream)] text-[var(--cocoa)] shadow-[2px_2px_0_#18191B]"><Ikon size={20} aria-hidden /></button>)}
+  </div>
+  </div>;
 }
