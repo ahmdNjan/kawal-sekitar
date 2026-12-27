@@ -1,7 +1,7 @@
 'use client';
 import { useState as pakaiState, useEffect as pakaiEfek } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { LocateFixed, Minus, Plus, RotateCcw, RotateCw, Square } from 'lucide-react';
+import { LocateFixed, Minus, Plus, RotateCcw, RotateCw, SlidersHorizontal, Square } from 'lucide-react';
 import { Html, MapControls } from '@react-three/drei';
 import { useLayoutEffect, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
@@ -94,7 +94,7 @@ export default function KawalScene3D(p: SceneProps) {
   const [t, setT] = pakaiState<{ y: Tinggi }>({ y: () => 0 });
   const [siap] = pakaiState(() => (y: Tinggi) => setT({ y }));
   const [perintah, setPerintah] = pakaiState<{ aksi: Aksi; n: number }>({ aksi: 'awal', n: 0 });
-  return <div className="relative size-full"><Canvas frameloop={p.aktif === false ? 'never' : 'always'} dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 68 : 40 }}
+  return <div className="relative size-full" onPointerDown={e => { const d = e.currentTarget.querySelector('details'); if (d && !d.contains(e.target as Node)) d.open = false; }}><Canvas frameloop={p.aktif === false ? 'never' : 'always'} dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 68 : 40 }}
     onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (hidup.current) p.onLost?.(); }); p.onReady(); }}>
     <color attach="background" args={[l.malam ? '#18191B' : '#E8E5DB']} />
     <hemisphereLight args={['#ffffff', '#8a8778', l.malam ? 0.35 : 1.3]} />
@@ -118,8 +118,11 @@ export default function KawalScene3D(p: SceneProps) {
     {p.titik && <mesh position={[p.titik.x, t.y(p.titik.x, p.titik.z) + 0.7, p.titik.z]} rotation-x={Math.PI}><coneGeometry args={[0.4, 1.4, 4]} /><meshBasicMaterial color="#D8F23C" /></mesh>}
     <Kendali selected={p.selected} view={p.view} reduced={p.reduced} perintah={perintah} />
   </Canvas>
-  <div role="group" aria-label="Kontrol peta" className="absolute right-3 top-[132px] z-10 flex flex-col gap-1.5">
-    {TOMBOL.map(([aksi, nama, Ikon]) => <button key={aksi} type="button" aria-label={nama} title={nama} onClick={() => setPerintah(x => ({ aksi, n: x.n + 1 }))} className="grid size-11 place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--cream)] text-[var(--cocoa)] shadow-[2px_2px_0_#18191B]"><Ikon size={20} aria-hidden /></button>)}
-  </div>
+  <details className="absolute right-3 top-[132px] z-10 flex flex-col items-end" onKeyDown={e => { if (e.key === 'Escape') e.currentTarget.open = false; }}>
+    <summary aria-label="Kontrol peta" title="Kontrol peta" className="ml-auto grid size-12 cursor-pointer list-none place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--cream)] text-[var(--cocoa)] shadow-[3px_3px_0_#18191B] [&::-webkit-details-marker]:hidden"><SlidersHorizontal size={22} aria-hidden /></summary>
+    <div className="mt-2 max-h-[45svh] w-48 overflow-y-auto rounded-2xl border-[3px] border-[#18191B] bg-[var(--cream)] p-1 text-[var(--cocoa)]">
+      {TOMBOL.map(([aksi, nama, Ikon]) => <button key={aksi} type="button" onClick={() => setPerintah(x => ({ aksi, n: x.n + 1 }))} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold hover:bg-black/5"><Ikon size={18} aria-hidden />{nama}</button>)}
+    </div>
+  </details>
   </div>;
 }
