@@ -119,8 +119,8 @@ export default function KawalScene3D(p: SceneProps) {
     <Kendali selected={p.selected} view={p.view} reduced={p.reduced} perintah={perintah} />
   </Canvas>
   <details className="absolute right-3 top-[132px] z-10 flex flex-col items-end" onKeyDown={e => { if (e.key === 'Escape') e.currentTarget.open = false; }}>
-    <summary aria-label="Kontrol peta" title="Kontrol peta" className="ml-auto grid size-12 cursor-pointer list-none place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--cream)] text-[var(--cocoa)] shadow-[3px_3px_0_#18191B] [&::-webkit-details-marker]:hidden"><SlidersHorizontal size={22} aria-hidden /></summary>
-    <div className="mt-2 max-h-[45svh] w-48 overflow-y-auto rounded-2xl border-[3px] border-[#18191B] bg-[var(--cream)] p-1 text-[var(--cocoa)]">
+    <summary aria-label="Kontrol peta" title="Kontrol peta" className="ml-auto grid size-12 cursor-pointer list-none place-items-center rounded-full border border-[var(--garis)] bg-[var(--cream)] text-[var(--cocoa)] shadow-lg [&::-webkit-details-marker]:hidden"><SlidersHorizontal size={22} aria-hidden /></summary>
+    <div className="mt-2 max-h-[45svh] w-48 overflow-y-auto rounded-2xl border border-[var(--garis)] bg-[var(--cream)] p-1 text-[var(--cocoa)]">
       {TOMBOL.map(([aksi, nama, Ikon]) => <button key={aksi} type="button" onClick={() => setPerintah(x => ({ aksi, n: x.n + 1 }))} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold hover:bg-black/5"><Ikon size={18} aria-hidden />{nama}</button>)}
     </div>
   </details>

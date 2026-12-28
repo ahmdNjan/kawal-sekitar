@@ -135,24 +135,24 @@ export default function KawalApp() {
   const btnSupport = (l: Laporan) => <motion.button whileTap={{ scale: 0.9 }} className="btn" disabled={sup.includes(l.id)} onClick={e => support(l.id, e.currentTarget)}><motion.span key={sup.includes(l.id) ? 'y' : 'n'} animate={sup.includes(l.id) ? { scale: [1, 1.7, 1], rotate: [0, -25, 0] } : {}} className="inline-flex"><ThumbsUp size={18} aria-hidden /></motion.span>{sup.includes(l.id) ? 'Sudah didukung' : 'Saya Terdampak'} ({count(l)})</motion.button>;
 
   return <MotionConfig reducedMotion="user"><div ref={root} className="overflow-x-clip">
-    <nav aria-label="Halaman" className="pill-bar fixed bottom-3 left-1/2 z-40 -translate-x-1/2 border-[3px] border-[#18191B] shadow-[4px_4px_0_#18191B]">
-      {HAL.map(([id, t, Ikon]) => <button key={id} onClick={() => buka(id)} aria-current={hal === id ? 'page' : undefined} className="chip tab-bawah relative">{hal === id && <motion.span layoutId="tab-aktif" transition={{ type: 'spring', stiffness: 400, damping: 32 }} className="absolute inset-0 rounded-full bg-[var(--cocoa)]" />}<span className="relative z-10 flex flex-col items-center md:flex-row md:gap-2"><Ikon size={20} aria-hidden />{t}</span></button>)}
+    <nav aria-label="Halaman" className="pill-bar fixed bottom-3 left-1/2 z-40 -translate-x-1/2 border border-[var(--garis)] shadow-lg">
+      {HAL.map(([id, t, Ikon]) => <button key={id} onClick={() => buka(id)} aria-current={hal === id ? 'page' : undefined} className="chip tab-bawah relative">{hal === id && <motion.span layoutId="tab-aktif" transition={{ type: 'spring', stiffness: 400, damping: 32 }} className="absolute inset-0 rounded-full bg-[var(--utama)]" />}<span className="relative z-10 flex flex-col items-center md:flex-row md:gap-2"><Ikon size={20} aria-hidden />{t}</span></button>)}
     </nav>
-    <button onClick={() => (bukaNotif ? tutupNotif() : setBukaNotif(true))} aria-label={'Notifikasi, ' + belum + ' belum dibaca'} aria-expanded={bukaNotif} className="fixed right-3 top-3 z-40 grid size-12 place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--cream)] text-[var(--cocoa)] shadow-[3px_3px_0_#18191B]">
+    <button onClick={() => (bukaNotif ? tutupNotif() : setBukaNotif(true))} aria-label={'Notifikasi, ' + belum + ' belum dibaca'} aria-expanded={bukaNotif} className="fixed right-3 top-3 z-40 grid size-12 place-items-center rounded-full border border-[var(--garis)] bg-[var(--cream)] text-[var(--cocoa)] shadow-lg">
       <ILonceng size={22} aria-hidden />
-      {belum > 0 && <span key={belum} className="badge absolute -right-2 -top-2 border-2 border-[#18191B] text-xs font-bold">{belum > 9 ? '9+' : belum}</span>}
+      {belum > 0 && <span key={belum} className="badge absolute -right-2 -top-2 border-2 border-[var(--garis)] text-xs font-bold">{belum > 9 ? '9+' : belum}</span>}
     </button>
     {bukaNotif && <>
       <div className="fixed inset-0 z-[39]" onClick={tutupNotif} aria-hidden />
-      <div role="dialog" aria-label="Notifikasi" onKeyDown={e => { if (e.key === 'Escape') tutupNotif(); }} className="card fixed right-3 top-[68px] z-50 max-h-[70svh] w-[min(92vw,22rem)] overflow-y-auto border-[3px] border-[#18191B] shadow-[6px_6px_0_#18191B]">
+      <div role="dialog" aria-label="Notifikasi" onKeyDown={e => { if (e.key === 'Escape') tutupNotif(); }} className="card fixed right-3 top-[68px] z-50 max-h-[70svh] w-[min(92vw,22rem)] overflow-y-auto border border-[var(--garis)] shadow-lg">
         <div className="mb-2 flex items-center justify-between"><h2 className="font-display text-2xl">Notifikasi</h2><button autoFocus className="grid size-11 place-items-center" aria-label="Tutup notifikasi" onClick={tutupNotif}><X size={18} /></button></div>
         {notif.length ? <ul>{notif.map(n => <li key={n.id} className="border-t border-[var(--line)] py-3">{!n.baca && <span className="badge-baru">Baru</span>}<p className={n.baca ? '' : 'font-bold'}>{n.teks}</p><time className="text-sm opacity-70">{new Date(n.waktu).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}</time></li>)}</ul> : <p>Belum ada pemberitahuan.</p>}
         {notif.length > 0 && <button className="chip mt-2" onClick={() => setNotif([])}>Kosongkan</button>}
       </div>
     </>}
-    <button onClick={() => bukaInfo('kontak')} aria-label="Info, kontak, dan kredit" className="fixed right-3 top-[68px] z-40 grid size-12 place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--cream)] text-[var(--cocoa)] shadow-[3px_3px_0_#18191B]"><Info size={22} aria-hidden /></button>
-    <dialog ref={dlgInfo} aria-label="Info KAWAL SEKITAR" onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }} className="card info m-auto max-h-[85svh] w-[min(94vw,40rem)] overflow-hidden border-[3px] border-[#18191B] p-0 shadow-[8px_8px_0_#18191B]">
-      <div className="flex items-center justify-between gap-2 border-b-[3px] border-[#18191B] bg-[var(--butter)] px-4 py-2">
+    <button onClick={() => bukaInfo('kontak')} aria-label="Info, kontak, dan kredit" className="fixed right-3 top-[68px] z-40 grid size-12 place-items-center rounded-full border border-[var(--garis)] bg-[var(--cream)] text-[var(--cocoa)] shadow-lg"><Info size={22} aria-hidden /></button>
+    <dialog ref={dlgInfo} aria-label="Info KAWAL SEKITAR" onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }} className="card info m-auto max-h-[85svh] w-[min(94vw,40rem)] overflow-hidden border border-[var(--garis)] p-0 shadow-lg">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--garis)] bg-[var(--butter)] px-4 py-2">
         <h2 className="font-display text-2xl">{INFO.nama}</h2>
         <button className="grid size-11 place-items-center" aria-label="Tutup" onClick={() => dlgInfo.current?.close()}><X size={18} /></button>
       </div>
@@ -195,8 +195,8 @@ export default function KawalApp() {
         </div>}
       </div>
     </dialog>
-    {toast && <div role="status" className="card fixed bottom-[88px] left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 border-[3px] border-[#18191B] shadow-[4px_4px_0_#18191B]">{toast}</div>}
-    {muatan !== 'ok' && <div role="status" className="card fixed left-1/2 top-[132px] z-30 w-[min(92vw,22rem)] -translate-x-1/2 border-[3px] border-[#18191B]">{muatan === 'memuat' ? 'Memuat laporan…' : muatan === 'lama' ? 'Gagal memperbarui. Data yang tampil mungkin sudah lama.' : 'Data laporan tidak bisa dimuat.'}{muatan !== 'memuat' && <button className="chip ml-2" onClick={muat}>Coba lagi</button>}</div>}
+    {toast && <div role="status" className="card fixed bottom-[88px] left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 border border-[var(--garis)] shadow-lg">{toast}</div>}
+    {muatan !== 'ok' && <div role="status" className="card fixed left-1/2 top-[132px] z-30 w-[min(92vw,22rem)] -translate-x-1/2 border border-[var(--garis)]">{muatan === 'memuat' ? 'Memuat laporan…' : muatan === 'lama' ? 'Gagal memperbarui. Data yang tampil mungkin sudah lama.' : 'Data laporan tidak bisa dimuat.'}{muatan !== 'memuat' && <button className="chip ml-2" onClick={muat}>Coba lagi</button>}</div>}
     <div aria-hidden className={`loader ${done ? 'loader-out' : ''}`}><span className="font-display loader-text">Kawal Sekitar</span></div>
 
     <section id="peta" className={`relative h-[100svh] ${layers.malam && !flat ? 'night' : ''} ${hal === 'peta' ? '' : 'hidden'}`}>
@@ -292,11 +292,11 @@ export default function KawalApp() {
           <CartesianGrid vertical={false} /><XAxis dataKey="nama" /><YAxis allowDecimals={false} width={28} /><Tooltip /><Legend />
           <Bar dataKey="Menunggu" stackId="a" fill="#F5F4EE" stroke="#18191B" /><Bar dataKey="Diproses" stackId="a" fill="url(#garis)" stroke="#18191B" /><Bar dataKey="Selesai" stackId="a" fill="#18191B" />
         </BarChart></ResponsiveContainer></div>
-        <div className="mt-7 overflow-hidden rounded-lg border-[3px] border-[#18191B] bg-white shadow-[6px_6px_0_#18191B]">
-          <div className="flex items-center justify-between border-b-[3px] border-[#18191B] bg-[var(--butter)] px-4 py-3"><h3 className="font-display text-2xl">Kabar terbaru</h3><span className="font-label text-sm">{AUDIT.length} kabar</span></div>
+        <div className="mt-7 overflow-hidden rounded-lg border border-[var(--garis)] bg-white shadow-lg">
+          <div className="flex items-center justify-between border-b border-[var(--garis)] bg-[var(--butter)] px-4 py-3"><h3 className="font-display text-2xl">Kabar terbaru</h3><span className="font-label text-sm">{AUDIT.length} kabar</span></div>
           <ol tabIndex={0} aria-label="Daftar kabar penanganan" className="max-h-[24rem] overflow-y-auto overscroll-contain px-4">
             {AUDIT.map(a => <li key={a.id} className="flex gap-3 border-b border-[var(--line)] py-3 last:border-b-0">
-              <span aria-hidden className={'mt-1.5 size-3 shrink-0 rounded-full border-2 border-[#18191B] ' + (a.status === 'selesai' ? 'bg-[#8EE08A]' : a.status === 'diproses' ? 'bg-[#7CC6FF]' : 'bg-[#FF8A6B]')} />
+              <span aria-hidden className={'mt-1.5 size-3 shrink-0 rounded-full border-2 border-[var(--garis)] ' + (a.status === 'selesai' ? 'bg-[#8EE08A]' : a.status === 'diproses' ? 'bg-[#7CC6FF]' : 'bg-[#FF8A6B]')} />
               <div className="min-w-0 break-words"><p className="font-bold">{LAPORAN.find(l => l.id === a.laporan_id)?.judul}</p><p>{a.catatan}</p><p className="mt-1 text-xs capitalize opacity-70">{a.status}, {new Date(a.created_at).toLocaleDateString('id-ID', { dateStyle: 'medium' })}, {a.aktor}</p></div>
             </li>)}
             {!AUDIT.length && <li className="py-6">Belum ada kabar penanganan.</li>}
@@ -310,7 +310,7 @@ export default function KawalApp() {
           { judul: 'Masalahnya apa?', ket: 'Ceritakan singkat dan jelas.', kunci: ['judul', 'kategori', 'ringkasan', 'sila', 'urgensi'] },
           { judul: 'Di mana lokasinya?', ket: 'Ketuk denah, lalu tulis patokan tempatnya.', kunci: ['lokasi', 'x', 'z'], isi: <div className="col-span-2 grid gap-2">
           
-          <svg viewBox="-7 -7 14 14" className="w-full rounded-lg border-[3px] border-[#18191B] bg-[#cfcbbd]" role="img" aria-label="Pratinjau titik laporan pada denah. Ketuk untuk memilih lokasi." onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setTitik({ x: jepit(((e.clientX - r.left) / r.width) * 14 - 7), z: jepit(((e.clientY - r.top) / r.height) * 14 - 7) }); }}>
+          <svg viewBox="-7 -7 14 14" className="w-full rounded-lg border border-[var(--garis)] bg-[#cfcbbd]" role="img" aria-label="Pratinjau titik laporan pada denah. Ketuk untuk memilih lokasi." onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setTitik({ x: jepit(((e.clientX - r.left) / r.width) * 14 - 7), z: jepit(((e.clientY - r.top) / r.height) * 14 - 7) }); }}>
             {LAPORAN.map(l => <circle key={l.id} cx={l.grid_x} cy={l.grid_z} r="0.3" fill="#18191B" opacity=".5" />)}
             {titik && <g><motion.circle key={titik.x + ':' + titik.z} cx={titik.x} cy={titik.z} initial={{ r: 0.2, opacity: 0.9 }} animate={{ r: 2, opacity: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }} fill="#D8F23C" /><circle cx={titik.x} cy={titik.z} r="0.9" fill="#D8F23C" stroke="#18191B" strokeWidth="0.15" /><circle cx={titik.x} cy={titik.z} r="0.25" fill="#18191B" /></g>}
           </svg>
@@ -370,7 +370,7 @@ function Form({ grup, fields, submit, onValid, nilai, onUbah, kelas, lebar }: { 
       const satu = ([k, t]: [string, string], idx: number) => <motion.label key={k} className={lebar?.[k]} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: idx * 0.04 }}>{t}{OPSI[k] ? <select name={k} defaultValue="" className="input" aria-invalid={!!err[k]}><option value="" disabled>Pilih</option>{OPSI[k].map(o => <option key={o} value={o}>{k === 'sila' ? o + '. ' + SILA[Number(o) - 1] : o}</option>)}</select> : k === 'ringkasan' ? <textarea name={k} rows={4} maxLength={500} className="input py-2" aria-invalid={!!err[k]} /> : <input name={k} type={k === 'tanggal' ? 'date' : k === 'kuota' ? 'number' : undefined} maxLength={k === 'ringkasan' ? 500 : k === 'nama' ? 60 : 100} className="input" aria-invalid={!!err[k]} onChange={e => onUbah?.(k, e.target.value)} />}{err[k] && <span role="alert" className="text-[#9b1c1c]">{err[k]}</span>}</motion.label>;
       if (!grup) return fields.map(satu);
       return grup.map((g, n) => <div key={g.judul} role="group" aria-labelledby={'grup-lapor-' + n} className="card [grid-column:1/-1]">
-        <div className="mb-4 flex items-center gap-3 border-b-[3px] border-[#18191B] pb-3"><span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full border-[3px] border-[#18191B] bg-[var(--butter)] font-bold">{n + 1}</span><div><h3 id={'grup-lapor-' + n} className="font-display text-2xl">{g.judul}</h3><p className="text-sm opacity-70">{g.ket}</p></div></div>
+        <div className="mb-4 flex items-center gap-3 border-b border-[var(--garis)] pb-3"><span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full border border-[var(--garis)] bg-[var(--butter)] font-bold">{n + 1}</span><div><h3 id={'grup-lapor-' + n} className="font-display text-2xl">{g.judul}</h3><p className="text-sm opacity-70">{g.ket}</p></div></div>
         <div className="grid grid-cols-2 gap-3">{g.isi}{g.kunci.flatMap(key => fields.filter(f => f[0] === key)).map(satu)}</div>
       </div>);
     })()}
