@@ -8,12 +8,13 @@ import confetti from 'canvas-confetti';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { X, ThumbsUp, Users, Hammer, Search, Info, MessageCircle, Mail, Phone, MapPin, Share2, Map as IPeta, ListChecks as ILap, Activity, Megaphone, Bell as ILonceng } from 'lucide-react';
+import Panduan from './Panduan';
 import KarselLaporan from './KarselLaporan';
 import { KATEGORI, SILA } from '@/data/mock';
 import type { Audit, Jadwal, Laporan, Layers, View } from '@/types/kawal';
 
 const Scene = dynamic(() => import('./KawalScene3D'), { ssr: false });
-const WARNA = ['#D8F23C', '#18191B', '#FF8A6B'];
+const WARNA = ['#2DD4BF', '#18191B', '#FF8A6B'];
 const burst = (el: HTMLElement) => { const r = el.getBoundingClientRect(); confetti({ particleCount: 40, spread: 70, startVelocity: 25, origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }, colors: WARNA, disableForReducedMotion: true, zIndex: 100 }); };
 const pesta = () => confetti({ particleCount: 90, spread: 100, origin: { y: 0.7 }, colors: WARNA, disableForReducedMotion: true, zIndex: 100 });
 function Hitung({ n }: { n: number }) {
@@ -220,7 +221,7 @@ export default function KawalApp() {
       </div>
       <div className="absolute right-[68px] top-4 z-10 flex flex-col items-end gap-2">
         
-        <svg viewBox="-9 -6 18 12" aria-hidden className="hidden w-44 rounded-2xl bg-[var(--paper)] md:block">{LAPORAN.map(l => <circle key={l.id} cx={l.grid_x} cy={l.grid_z} r={sel === l.id ? 0.7 : 0.35} fill="#18191B" stroke="#D8F23C" strokeWidth={sel === l.id ? 0.35 : 0} />)}</svg>
+        <svg viewBox="-9 -6 18 12" aria-hidden className="hidden w-44 rounded-2xl bg-[var(--paper)] md:block">{LAPORAN.map(l => <circle key={l.id} cx={l.grid_x} cy={l.grid_z} r={sel === l.id ? 0.7 : 0.35} fill="#18191B" stroke="#2DD4BF" strokeWidth={sel === l.id ? 0.35 : 0} />)}</svg>
       </div>
       <details className="card absolute bottom-24 left-4 z-10 w-[228px] !p-3" open={env.checked && !env.small} key={String(env.small)}>
         <summary className="font-label min-h-11 cursor-pointer content-center">Lapisan peta</summary>
@@ -277,9 +278,9 @@ export default function KawalApp() {
       <section id="progres" className={hal === 'progres' ? 'halaman-masuk' : 'hidden'}><motion.h2 className="title" initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>Progres penanganan</motion.h2>
         <div className="ubin">{['menunggu', 'diproses', 'selesai'].map(st => <motion.button key={st} whileHover={{ y: -4, rotate: -1.5 }} whileTap={{ scale: 0.95 }} className={st} onClick={() => { setF({ q: '', kategori: '', sila: '', status: st }); buka('laporan'); }}><Hitung n={LAPORAN.filter(l => l.status === st).length} />Lihat yang {st}</motion.button>)}</div>
         <div className="h-72"><ResponsiveContainer><BarChart data={chart}>
-          <defs><pattern id="garis" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#D8F23C" /><rect width="2" height="6" fill="#18191B" /></pattern></defs>
+          <defs><pattern id="garis" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#93C5FD" /><rect width="2" height="6" fill="#1D4ED8" /></pattern></defs>
           <CartesianGrid vertical={false} /><XAxis dataKey="nama" /><YAxis allowDecimals={false} width={28} /><Tooltip /><Legend />
-          <Bar dataKey="Menunggu" stackId="a" fill="#F5F4EE" stroke="#18191B" /><Bar dataKey="Diproses" stackId="a" fill="url(#garis)" stroke="#18191B" /><Bar dataKey="Selesai" stackId="a" fill="#18191B" />
+          <Bar dataKey="Menunggu" stackId="a" fill="#FDBA74" stroke="#18191B" /><Bar dataKey="Diproses" stackId="a" fill="url(#garis)" stroke="#18191B" /><Bar dataKey="Selesai" stackId="a" fill="#15803D" />
         </BarChart></ResponsiveContainer></div>
         <div className="mt-7 overflow-hidden rounded-lg border border-[var(--garis)] bg-white shadow-lg">
           <div className="flex items-center justify-between border-b border-[var(--garis)] bg-[var(--butter)] px-4 py-3"><h3 className="font-display text-2xl">Kabar terbaru</h3><span className="font-label text-sm">{AUDIT.length} kabar</span></div>
@@ -299,9 +300,9 @@ export default function KawalApp() {
           { judul: 'Masalahnya apa?', ket: 'Ceritakan singkat dan jelas.', kunci: ['judul', 'kategori', 'ringkasan', 'sila', 'urgensi'] },
           { judul: 'Di mana lokasinya?', ket: 'Ketuk denah, lalu tulis patokan tempatnya.', kunci: ['lokasi', 'x', 'z'], isi: <div className="col-span-2 grid gap-2">
           
-          <svg viewBox="-7 -7 14 14" className="w-full rounded-lg border border-[var(--garis)] bg-[#cfcbbd]" role="img" aria-label="Pratinjau titik laporan pada denah. Ketuk untuk memilih lokasi." onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setTitik({ x: jepit(((e.clientX - r.left) / r.width) * 14 - 7), z: jepit(((e.clientY - r.top) / r.height) * 14 - 7) }); }}>
+          <svg viewBox="-7 -7 14 14" className="w-full rounded-lg border border-[var(--garis)] bg-[#D5ECE7]" role="img" aria-label="Pratinjau titik laporan pada denah. Ketuk untuk memilih lokasi." onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setTitik({ x: jepit(((e.clientX - r.left) / r.width) * 14 - 7), z: jepit(((e.clientY - r.top) / r.height) * 14 - 7) }); }}>
             {LAPORAN.map(l => <circle key={l.id} cx={l.grid_x} cy={l.grid_z} r="0.3" fill="#18191B" opacity=".5" />)}
-            {titik && <g><motion.circle key={titik.x + ':' + titik.z} cx={titik.x} cy={titik.z} initial={{ r: 0.2, opacity: 0.9 }} animate={{ r: 2, opacity: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }} fill="#D8F23C" /><circle cx={titik.x} cy={titik.z} r="0.9" fill="#D8F23C" stroke="#18191B" strokeWidth="0.15" /><circle cx={titik.x} cy={titik.z} r="0.25" fill="#18191B" /></g>}
+            {titik && <g><motion.circle key={titik.x + ':' + titik.z} cx={titik.x} cy={titik.z} initial={{ r: 0.2, opacity: 0.9 }} animate={{ r: 2, opacity: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }} fill="#2DD4BF" /><circle cx={titik.x} cy={titik.z} r="0.9" fill="#2DD4BF" stroke="#18191B" strokeWidth="0.15" /><circle cx={titik.x} cy={titik.z} r="0.25" fill="#18191B" /></g>}
           </svg>
           <p className="my-2">{titik ? 'Titik: X ' + titik.x + ', Z ' + titik.z : 'Belum ada titik. Ketuk denah di atas.'}</p>
           <button type="button" className="btn" onClick={() => { setMemilih(true); buka('peta'); }}>Pilih langsung di peta 3D</button>
@@ -317,6 +318,7 @@ export default function KawalApp() {
     <footer className="footer-ringkas">
         <p><b>{INFO.nama}</b> · {INFO.kampus.split('|')[0].trim()} · {INFO.tahun}</p>
         <div className="flex flex-wrap gap-2">
+          <Panduan />
           {waUtama && <a className="chip" href={'https://wa.me/' + waUtama} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden />WhatsApp</a>}
           <button className="chip" onClick={() => bukaInfo('kontak')}>Kontak</button>
           <button className="chip" onClick={() => bukaInfo('kredit')}>Tentang dan kredit</button>

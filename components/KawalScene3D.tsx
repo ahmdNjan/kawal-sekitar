@@ -96,10 +96,10 @@ export default function KawalScene3D(p: SceneProps) {
   const [perintah, setPerintah] = pakaiState<{ aksi: Aksi; n: number }>({ aksi: 'awal', n: 0 });
   return <div className="relative size-full" onPointerDown={e => { const d = e.currentTarget.querySelector('details'); if (d && !d.contains(e.target as Node)) d.open = false; }}><Canvas frameloop={p.aktif === false ? 'never' : 'always'} dpr={[1, 1.5]} shadows={!p.small} camera={{ position: [9, 9, 11], fov: p.small ? 68 : 40 }}
     onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (hidup.current) p.onLost?.(); }); p.onReady(); }}>
-    <color attach="background" args={[l.malam ? '#18191B' : '#E8E5DB']} />
+    <color attach="background" args={[l.malam ? '#0F172A' : '#E6F4F1']} />
     <hemisphereLight args={['#ffffff', '#8a8778', l.malam ? 0.35 : 1.3]} />
     <directionalLight position={[6, 12, 4]} intensity={l.malam ? 0.3 : 1.6} castShadow={!p.small} />
-    <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[13, 13]} /><meshStandardMaterial color={l.malam ? '#26282d' : '#cfcbbd'} /></mesh>
+    <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[13, 13]} /><meshStandardMaterial color={l.malam ? '#1E293B' : '#BFDDD6'} /></mesh>
     <Suspense fallback={<Blok malam={l.malam} />}><Model onSiap={siap} onPick={p.onPick} /></Suspense>
     {l.malam && [-3, 0, 3].map(x => <group key={x} position={[x, t.y(x, x / 2) + 1.8, x / 2]}><mesh><sphereGeometry args={[0.12]} /><meshBasicMaterial color="#D8F23C" /></mesh><pointLight color="#D8F23C" intensity={5} distance={5} /></group>)}
     {l.banjir && p.items.filter(i => i.kategori === 'Banjir/Drainase').map(i => <mesh key={i.id} position={[i.grid_x, t.y(i.grid_x, i.grid_z) + 0.08, i.grid_z]} rotation-x={-Math.PI / 2}><circleGeometry args={[1.6, 32]} /><meshStandardMaterial color="#3b7fa6" transparent opacity={0.65} /></mesh>)}
