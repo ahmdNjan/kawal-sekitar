@@ -8,6 +8,7 @@ import confetti from 'canvas-confetti';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { X, ThumbsUp, Users, Hammer, Search, Info, MessageCircle, Mail, Phone, MapPin, Share2, Map as IPeta, ListChecks as ILap, Activity, Megaphone, Bell as ILonceng } from 'lucide-react';
+import KarselLaporan from './KarselLaporan';
 import { KATEGORI, SILA } from '@/data/mock';
 import type { Audit, Jadwal, Laporan, Layers, View } from '@/types/kawal';
 
@@ -235,19 +236,7 @@ export default function KawalApp() {
 
     <main className={`mx-auto max-w-5xl px-4 pb-32 pt-20 ${hal === 'peta' ? 'hidden' : ''}`}>
       <section id="laporan" className={hal === 'laporan' ? 'halaman-masuk' : 'hidden'}><motion.h2 className="title" initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>Laporan warga</motion.h2>
-        <div className="filter-panel">
-          <label className="filter-cari"><span className="sr-only">Cari lokasi</span><Search size={18} aria-hidden /><input className="input" placeholder="Cari lokasi atau judul" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} /></label>
-          <fieldset><legend>Status</legend><div className="chip-baris">{['', 'menunggu', 'diproses', 'selesai'].map(s => <button type="button" key={s} className="chip" aria-pressed={f.status === s} onClick={() => setF({ ...f, status: s })}>{s || 'Semua'}</button>)}</div></fieldset>
-          <fieldset><legend>Sila</legend><div className="chip-baris">{['', '1', '2', '3', '4', '5'].map(s => <button type="button" key={s} className="chip bulat" title={s ? SILA[Number(s) - 1] : 'Semua'} aria-label={s ? 'Sila ' + s + ': ' + SILA[Number(s) - 1] : 'Semua sila'} aria-pressed={f.sila === s} onClick={() => setF({ ...f, sila: s })}>{s || 'Semua'}</button>)}</div></fieldset>
-          <fieldset><legend>Kategori</legend><div className="chip-baris">{['', ...KATEGORI].map(k => <button type="button" key={k} className="chip" aria-pressed={f.kategori === k} onClick={() => setF({ ...f, kategori: k })}>{k || 'Semua'}</button>)}</div></fieldset>
-          {(f.q || f.kategori || f.status || f.sila) && <button type="button" className="btn" onClick={() => setF({ q: '', kategori: '', status: '', sila: '' })}>Reset filter</button>}
-        </div>
-        <p className="font-label my-4" aria-live="polite">{list.length} laporan, diurutkan dari dukungan terbanyak</p>
-        <ul className="kartu-grid"><AnimatePresence mode="popLayout">{list.map((l, i) => <motion.li key={l.id} layout initial={{ opacity: 0, y: 24, rotate: i % 2 ? 1.5 : -1.5 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }} viewport={{ once: true, margin: '0px 0px -40px 0px' }} exit={{ opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 260, damping: 24, delay: (i % 6) * 0.05 }} whileHover={{ y: -4 }} className={'kartu ' + l.status}>
-          <div className="kartu-kepala"><span>{l.mendesak && l.status !== 'selesai' ? 'Mendesak' : l.status}</span><span>Sila {l.sila}</span></div>
-          <div className="kartu-isi"><h3 className="font-display text-3xl">{l.judul}</h3><p className="font-label">{l.lokasi}</p><p>{l.ringkasan}</p>{btnSupport(l)}{l.status !== 'selesai' && <button className="btn" onClick={() => { setUsul(l); dlgUsul.current?.showModal(); }}><Hammer size={18} aria-hidden />Usulkan kerja bakti</button>}</div>
-        </motion.li>)}</AnimatePresence></ul>
-        {!list.length && (muatan === 'ok' || muatan === 'lama') && <p className="py-6">Tidak ada laporan yang cocok. Kurangi filter atau ubah kata pencarian.</p>}
+        <KarselLaporan list={list} f={f} setF={setF} sila={SILA} kategori={KATEGORI} siap={muatan === 'ok' || muatan === 'lama'} aksi={l => <>{btnSupport(l)}{l.status !== 'selesai' && <button className="btn" onClick={() => { setUsul(l); dlgUsul.current?.showModal(); }}><Hammer size={18} aria-hidden />Usulkan kerja bakti</button>}</>} />
       </section>
 
       <section id="bakti" className={hal === 'bakti' ? 'halaman-masuk' : 'hidden'}><motion.h2 className="title" initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>Agenda kerja bakti</motion.h2>
