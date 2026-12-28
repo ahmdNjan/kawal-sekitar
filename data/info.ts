@@ -8,10 +8,10 @@ export const INFO = {
   pengelola: 'Muhammad Widin',
   simpan: '1 bulan',
   hapus: 'Kirim permintaan lewat kontak di atas, lalu pengurus akan menghapusnya.',
-  pembuat: [['Ahmad Faozan Zebua', 'Coder'], ['Mutia Khairunnisa', 'Model 3D'], ['Syafiqa', 'Brainstorming dan perencanaan']] as [string, string][],
+  pembuat: [['Ahmad Faozan Zebua', 'Coder'], ['Mutia Khairunnisa', 'Brainstorming dan Planning'], ['Syafiqa', 'Model 3D']] as [string, string][],
   kampus: 'Politeknik Negeri Medan | TRPL-1A | PKN',
   tahun: '2026',
   terimaKasih: '',
-  model3d: 'Mutia Khairunnisa',
+  model3d: 'Shafiqa Izwah Lesmana',
   repo: '',
 };
